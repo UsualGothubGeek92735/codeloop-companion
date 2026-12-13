@@ -1,0 +1,122 @@
+# CodeLoop Companion
+
+A small cross-platform app that manages the permissions and capabilities of
+[CodeLoop](https://github.com/UsualGothubGeek92735/codeloop), the local AI coding agent.
+
+CodeLoop can run shell commands, edit files, use SSH, drive a browser and talk to hardware.
+The companion decides what it is allowed to do: which tools are enabled, which actions need
+confirmation, which folders and SSH hosts are off-limits, and whether the agent runs in
+read-only mode. It also lets you browse CodeLoop's audit log and launch the agent.
+
+Written in C# with no external dependencies.
+
+## Install
+
+Download the archive for your platform from the **Releases** section:
+
+| Platform | Asset |
+|---|---|
+| Windows x86_64 | `codeloop-companion-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `codeloop-companion-macos-arm64.tar.gz` |
+| Linux x86_64 | `codeloop-companion-linux-x86_64.tar.gz` |
+
+Extract and run `codeloop-companion` (`codeloop-companion.exe` on Windows).
+
+CodeLoop itself is installed separately from
+[the CodeLoop repository](https://github.com/UsualGothubGeek92735/codeloop).
+
+## Interactive manager
+
+Run without arguments:
+
+```bash
+codeloop-companion
+```
+
+```
+ 1  Read-only mode ............. off
+ 2  Allow dangerous tools ..... on
+ 3  Auto-approve dangerous ... off
+ 4  Network access ........... on
+ 5  SSH tools ................ on
+ ...
+ 0  Save & exit
+ x  Exit without saving
+```
+
+Every change is held in memory until you choose **Save & exit** (`0`). Options `15` applies a
+profile, `16` shows the audit log, `17` launches CodeLoop and `18` prints the effective JSON.
+
+## Command line
+
+```bash
+codeloop-companion --show                   # print effective permissions
+codeloop-companion --path                   # where permissions.json lives
+codeloop-companion --profile safe           # apply a profile and save
+codeloop-companion --reset                  # back to the standard profile
+codeloop-companion --audit 50                # last 50 CodeLoop tool calls
+codeloop-companion --set network=false
+codeloop-companion --set allowedSshHosts=myserver,*.example.com
+codeloop-companion --set deniedPaths="~/.ssh,~/secrets"
+codeloop-companion --set confirmTools=run_shell,ssh_exec
+```
+
+Multiple `--set` flags can be combined. Lists are comma separated; an empty value clears the
+list. Booleans accept `true/false`, `on/off`, `yes/no` and `1/0`.
+
+## Profiles
+
+| Profile | Meaning |
+|---|---|
+| `readonly` | Only read-only tools (file reads, web search/fetch, browser snapshot, port listing) |
+| `safe` | File access limited to the working directory; dangerous actions always confirmed |
+| `standard` | Defaults: all tools, sensitive folders blocked, dangerous actions confirmed |
+| `full` | No blocked paths or command rules, dangerous tools auto-approved (trusted machines only) |
+
+## Permission settings
+
+| Setting | Effect |
+|---|---|
+| `readOnly` | Blocks every tool that changes something |
+| `allowDangerousTools` | If off, shell/SSH/delete/hardware-write tools are denied entirely |
+| `autoApproveDangerous` | Skips the confirmation prompt for dangerous tools |
+| `network` | Blocks web search/fetch and browser tools |
+| `ssh` | Blocks SSH command and file-transfer tools |
+| `browser` | Blocks browser automation |
+| `hardware` | Blocks serial hardware tools |
+| `allowedTools` | If non-empty, only these tools may run |
+| `deniedTools` | Always blocked |
+| `confirmTools` | Always ask for confirmation |
+| `allowedPaths` | If non-empty, local file access must stay under these paths |
+| `deniedPaths` | Always blocked paths (`~` is expanded) |
+| `allowedSshHosts` | If non-empty, SSH is limited to these hosts (`*.example.com` works) |
+| `deniedCommandPatterns` | Regexes that block shell/SSH commands |
+
+CodeLoop reads the same file, so changes apply the next time it runs.
+
+## Audit log
+
+CodeLoop records every tool call (allowed, confirmed, denied or declined) in
+`audit.jsonl` next to the permissions file. The companion's **View audit log** option and the
+`--audit` flag show the latest entries.
+
+## Development
+
+```bash
+dotnet run --project tests/CodeLoop.Companion.Tests/CodeLoop.Companion.Tests.csproj
+dotnet run --project src/CodeLoop.Companion/CodeLoop.Companion.csproj
+```
+
+Configuration lives in:
+
+- Linux/macOS: `~/.config/codeloop/`
+- Windows: `%APPDATA%\codeloop\`
+
+## Releases
+
+Every push to `main` runs the tests, publishes self-contained builds for Windows, macOS and
+Linux, and creates a new GitHub release with the archives attached.
+
+## License
+
+MIT

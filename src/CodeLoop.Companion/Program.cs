@@ -1,0 +1,411 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace CodeLoop.Companion;
+
+public static class Program
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(1.5) };
+    private static readonly bool Color =
+        !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") is null;
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            return Run(args);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("error: " + ex.Message);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
+        var options = new Options();
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--show":
+                    options.Show = true;
+                    break;
+                case "--path":
+                    options.ShowPath = true;
+                    break;
+                case "--reset":
+                    options.Reset = true;
+                    break;
+                case "--profile":
+                    options.Profile = Value(args, ref i, "--profile");
+                    break;
+                case "--set":
+                    options.SetValues.Add(Value(args, ref i, "--set"));
+                    break;
+                case "--audit":
+                    options.Audit = 20;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var auditCount))
+                    {
+                        options.Audit = Math.Clamp(auditCount, 1, 500);
+                        i++;
+                    }
+                    break;
+                case "--help":
+                case "-h":
+                    PrintHelp();
+                    return 0;
+                default:
+                    throw new ArgumentException($"unknown option: {args[i]}");
+            }
+        }
+
+        if (options.ShowPath)
+        {
+            Console.WriteLine(PermissionsStore.PermissionsPath);
+            return 0;
+        }
+
+        var permissions = PermissionsStore.Load();
+        if (options.Reset)
+            permissions = PermissionsStore.Preset("standard");
+        if (options.Profile is { } profile)
+        {
+            if (!PermissionsStore.PresetNames().Contains(profile, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException(
+                    $"unknown profile '{profile}'. Choose: {string.Join(", ", PermissionsStore.PresetNames())}");
+            permissions = PermissionsStore.Preset(profile);
+        }
+        foreach (var assignment in options.SetValues)
+            PermissionEditing.Apply(permissions, assignment);
+
+        if (options.Show)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(permissions, PermissionsStore.JsonOptions));
+            return 0;
+        }
+        if (options.Audit is int count)
+        {
+            ShowAudit(count);
+            return 0;
+        }
+        if (options.Reset || options.Profile is not null || options.SetValues.Count > 0)
+        {
+            PermissionsStore.Save(permissions);
+            Console.WriteLine($"Saved {PermissionsStore.PermissionsPath}");
+            Console.WriteLine(permissions.Summary());
+            return 0;
+        }
+
+        return Menu(permissions);
+    }
+
+    private static int Menu(Permissions permissions)
+    {
+        var model = ReadConfigValue("model") ?? "unknown";
+        var ollamaUrl = ReadConfigValue("ollamaUrl") ?? "http://localhost:11434";
+        var ollamaUp = CheckOllama(ollamaUrl);
+        var dirty = false;
+
+        while (true)
+        {
+            if (!Console.IsOutputRedirected)
+                Console.Clear();
+            DrawHeader(permissions, model, ollamaUrl, ollamaUp, dirty);
+            DrawMenu(permissions);
+
+            Console.Write("choice> ");
+            var input = Console.ReadLine()?.Trim().ToLowerInvariant();
+            if (input is null)
+                return 1;
+
+            switch (input)
+            {
+                case "0":
+                    PermissionsStore.Save(permissions);
+                    Console.WriteLine($"Saved {PermissionsStore.PermissionsPath}");
+                    return 0;
+                case "x":
+                    if (!dirty || Confirm("Discard unsaved changes?"))
+                        return 0;
+                    break;
+                case "1": permissions.ReadOnly = !permissions.ReadOnly; dirty = true; break;
+                case "2": permissions.AllowDangerousTools = !permissions.AllowDangerousTools; dirty = true; break;
+                case "3": permissions.AutoApproveDangerous = !permissions.AutoApproveDangerous; dirty = true; break;
+                case "4": permissions.Network = !permissions.Network; dirty = true; break;
+                case "5": permissions.Ssh = !permissions.Ssh; dirty = true; break;
+                case "6": permissions.Browser = !permissions.Browser; dirty = true; break;
+                case "7": permissions.Hardware = !permissions.Hardware; dirty = true; break;
+                case "8": permissions.AllowedTools = EditList("Allowed tools", permissions.AllowedTools); dirty = true; break;
+                case "9": permissions.DeniedTools = EditList("Denied tools", permissions.DeniedTools); dirty = true; break;
+                case "10": permissions.ConfirmTools = EditList("Confirm tools", permissions.ConfirmTools); dirty = true; break;
+                case "11": permissions.AllowedPaths = EditList("Allowed paths", permissions.AllowedPaths); dirty = true; break;
+                case "12": permissions.DeniedPaths = EditList("Denied paths", permissions.DeniedPaths); dirty = true; break;
+                case "13": permissions.AllowedSshHosts = EditList("Allowed SSH hosts", permissions.AllowedSshHosts); dirty = true; break;
+                case "14": permissions.DeniedCommandPatterns = EditList("Blocked command rules (regex)", permissions.DeniedCommandPatterns); dirty = true; break;
+                case "15":
+                    ApplyProfile(ref permissions, ref dirty);
+                    break;
+                case "16":
+                    ShowAudit(20);
+                    Pause();
+                    break;
+                case "17":
+                    Launch(permissions, ref dirty);
+                    break;
+                case "18":
+                    Console.WriteLine(JsonSerializer.Serialize(permissions, PermissionsStore.JsonOptions));
+                    Pause();
+                    break;
+                default:
+                    Console.WriteLine("Unknown choice.");
+                    Pause();
+                    break;
+            }
+        }
+    }
+
+    private static void DrawHeader(
+        Permissions permissions,
+        string model,
+        string ollamaUrl,
+        bool ollamaUp,
+        bool dirty)
+    {
+        WriteColored("CodeLoop Companion", ConsoleColor.Cyan);
+        Console.WriteLine("Manage what the CodeLoop AI is allowed to do.");
+        Console.WriteLine();
+        Console.WriteLine($"permissions: {PermissionsStore.PermissionsPath}" +
+                          (File.Exists(PermissionsStore.PermissionsPath) ? "" : "  (defaults, not saved yet)"));
+        Console.WriteLine($"model:       {model}");
+        Console.WriteLine($"ollama:      {(ollamaUp ? "running" : "offline")} ({ollamaUrl})");
+        Console.WriteLine($"profile:     {permissions.Profile}{(dirty ? "   [unsaved changes]" : "")}");
+        Console.WriteLine(new string('-', 78));
+    }
+
+    private static void DrawMenu(Permissions permissions)
+    {
+        Row("1", "Read-only mode", OnOff(permissions.ReadOnly));
+        Row("2", "Allow dangerous tools", OnOff(permissions.AllowDangerousTools));
+        Row("3", "Auto-approve dangerous", OnOff(permissions.AutoApproveDangerous));
+        Row("4", "Network access", OnOff(permissions.Network));
+        Row("5", "SSH tools", OnOff(permissions.Ssh));
+        Row("6", "Browser tools", OnOff(permissions.Browser));
+        Row("7", "Hardware tools", OnOff(permissions.Hardware));
+        Row("8", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
+        Row("9", "Denied tools", ShortList(permissions.DeniedTools));
+        Row("10", "Confirm tools", ShortList(permissions.ConfirmTools));
+        Row("11", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
+        Row("12", "Denied paths", ShortList(permissions.DeniedPaths));
+        Row("13", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
+        Row("14", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
+        Row("15", "Apply profile", $"current: {permissions.Profile}");
+        Row("16", "View audit log", $"{AuditReader.Count()} entries");
+        Row("17", "Launch CodeLoop", "");
+        Row("18", "Show effective JSON", "");
+        Row("0", "Save & exit", "");
+        Row("x", "Exit without saving", "");
+        Console.WriteLine();
+    }
+
+    private static void ApplyProfile(ref Permissions permissions, ref bool dirty)
+    {
+        Console.WriteLine("Profiles: " + string.Join(", ", PermissionsStore.PresetNames()));
+        Console.Write("profile> ");
+        var name = Console.ReadLine()?.Trim();
+        if (string.IsNullOrEmpty(name))
+            return;
+        if (!PermissionsStore.PresetNames().Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            Console.WriteLine($"Unknown profile '{name}'.");
+            Pause();
+            return;
+        }
+        permissions = PermissionsStore.Preset(name);
+        dirty = true;
+    }
+
+    private static void Launch(Permissions permissions, ref bool dirty)
+    {
+        if (dirty && Confirm("Save changes before launching?"))
+        {
+            PermissionsStore.Save(permissions);
+            dirty = false;
+        }
+
+        var executable = FindOnPath("codeloop");
+        if (executable is null)
+        {
+            Console.WriteLine("codeloop was not found on PATH. Install it from the CodeLoop repository first.");
+            Pause();
+            return;
+        }
+
+        Console.WriteLine($"Starting {executable} ...");
+        var psi = new ProcessStartInfo(executable) { UseShellExecute = false };
+        using var process = Process.Start(psi);
+        process?.WaitForExit();
+        Pause();
+    }
+
+    private static void ShowAudit(int count)
+    {
+        var entries = AuditReader.Tail(count);
+        if (entries.Count == 0)
+        {
+            Console.WriteLine("No audit entries yet. Run CodeLoop first.");
+            return;
+        }
+        Console.WriteLine($"Last {entries.Count} audit entries from {PermissionsStore.AuditPath}:");
+        foreach (var entry in entries)
+        {
+            WriteColored($"{entry.Timestamp}  {entry.Decision,-12} {entry.Tool}", ConsoleColor.Gray);
+            var result = entry.Result.Replace("\r", " ").Replace("\n", " ");
+            if (result.Length > 140)
+                result = result[..140] + "...";
+            Console.WriteLine("    " + result);
+        }
+    }
+
+    private static List<string> EditList(string label, List<string> current)
+    {
+        Console.WriteLine($"{label} - comma separated, blank clears, '!' cancels");
+        Console.WriteLine("current: " + (current.Count == 0 ? "(empty)" : string.Join(", ", current)));
+        Console.Write("new> ");
+        var line = Console.ReadLine();
+        if (line is null || line.Trim() == "!")
+            return current;
+        return PermissionEditing.ParseList(line);
+    }
+
+    private static void Row(string key, string label, string value)
+    {
+        const int labelWidth = 26;
+        var dots = new string('.', Math.Max(2, labelWidth - label.Length));
+        Console.WriteLine($"{key,2}  {label} {dots} {value}");
+    }
+
+    private static string OnOff(bool value) => value ? "on" : "off";
+
+    private static string ShortList(List<string> items, string empty = "(none)")
+    {
+        if (items.Count == 0)
+            return empty;
+        var text = string.Join(", ", items);
+        return text.Length <= 46 ? text : text[..46] + "...";
+    }
+
+    private static string? ReadConfigValue(string property)
+    {
+        try
+        {
+            if (!File.Exists(PermissionsStore.ConfigPath))
+                return null;
+            using var document = JsonDocument.Parse(File.ReadAllText(PermissionsStore.ConfigPath));
+            foreach (var item in document.RootElement.EnumerateObject())
+            {
+                if (item.Name.Equals(property, StringComparison.OrdinalIgnoreCase) &&
+                    item.Value.ValueKind == JsonValueKind.String)
+                    return item.Value.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // ignore a broken config
+        }
+        return null;
+    }
+
+    private static bool CheckOllama(string url)
+    {
+        try
+        {
+            using var response = Http.GetAsync(url.TrimEnd('/') + "/api/tags").GetAwaiter().GetResult();
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string? FindOnPath(string name)
+    {
+        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(directory, name);
+            if (File.Exists(candidate))
+                return candidate;
+            if (OperatingSystem.IsWindows() && File.Exists(candidate + ".exe"))
+                return candidate + ".exe";
+        }
+        return null;
+    }
+
+    private static bool Confirm(string question)
+    {
+        Console.Write(question + " [y/N] ");
+        return Console.ReadLine()?.Trim().ToLowerInvariant() is "y" or "yes";
+    }
+
+    private static void Pause()
+    {
+        Console.Write("press enter to continue...");
+        Console.ReadLine();
+    }
+
+    private static void WriteColored(string text, ConsoleColor color)
+    {
+        if (!Color)
+        {
+            Console.WriteLine(text);
+            return;
+        }
+        var previous = Console.ForegroundColor;
+        Console.ForegroundColor = color;
+        Console.WriteLine(text);
+        Console.ForegroundColor = previous;
+    }
+
+    private static string Value(string[] args, ref int index, string option)
+    {
+        if (index + 1 >= args.Length)
+            throw new ArgumentException($"{option} needs a value");
+        return args[++index];
+    }
+
+    private static void PrintHelp()
+    {
+        Console.WriteLine("""
+CodeLoop Companion - manage CodeLoop's permissions and capabilities.
+
+Usage:
+  codeloop-companion                     interactive permission manager
+  codeloop-companion --show              print the effective permissions JSON
+  codeloop-companion --path              print the permissions file path
+  codeloop-companion --profile <name>     apply a profile and save (readonly, safe, standard, full)
+  codeloop-companion --set key=value      change one setting and save (repeatable)
+  codeloop-companion --reset             reset to the standard profile and save
+  codeloop-companion --audit [count]      show recent CodeLoop tool calls
+  codeloop-companion --help              show this help
+
+Examples:
+  codeloop-companion --profile safe
+  codeloop-companion --set network=false --set allowedSshHosts=myserver,*.example.com
+  codeloop-companion --set deniedPaths="~/.ssh,~/secrets"
+  codeloop-companion --audit 50
+""");
+    }
+
+    private sealed class Options
+    {
+        public bool Show { get; set; }
+        public bool ShowPath { get; set; }
+        public bool Reset { get; set; }
+        public string? Profile { get; set; }
+        public List<string> SetValues { get; } = new();
+        public int? Audit { get; set; }
+    }
+}

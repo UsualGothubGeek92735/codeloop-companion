@@ -1,0 +1,102 @@
+using System.Text.Json;
+using CodeLoop.Companion;
+
+var tests = new List<(string Name, Action Body)>
+{
+    ("profile presets", () =>
+    {
+        var safe = PermissionsStore.Preset("safe");
+        Assert(safe.AllowedPaths.Contains("."), "safe limits file access to the working directory");
+        Assert(safe.ConfirmTools.Contains("run_shell"), "safe confirms shell commands");
+        var full = PermissionsStore.Preset("full");
+        Assert(full.AutoApproveDangerous, "full auto-approves dangerous tools");
+        Assert(full.DeniedPaths.Count == 0, "full clears denied paths");
+        var readOnly = PermissionsStore.Preset("readonly");
+        Assert(readOnly.ReadOnly, "readonly profile");
+    }),
+    ("boolean and list parsing", () =>
+    {
+        Assert(PermissionEditing.ParseBool("on"), "on is true");
+        Assert(!PermissionEditing.ParseBool("off"), "off is false");
+        Assert(PermissionEditing.ParseList("a, b,,c").SequenceEqual(new[] { "a", "b", "c" }), "list parsing");
+        Assert(PermissionEditing.ParseList("").Count == 0, "blank clears a list");
+    }),
+    ("apply key=value settings", () =>
+    {
+        var permissions = new Permissions();
+        PermissionEditing.Apply(permissions, "network=false");
+        PermissionEditing.Apply(permissions, "readOnly=yes");
+        PermissionEditing.Apply(permissions, "allowedSshHosts=box,*.example.com");
+        Assert(!permissions.Network, "network toggled");
+        Assert(permissions.ReadOnly, "read-only toggled");
+        Assert(permissions.AllowedSshHosts.Count == 2, "ssh hosts parsed");
+    }),
+    ("permissions round-trip through disk", () =>
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "companion-test-" + Guid.NewGuid().ToString("N"));
+        var previous = Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
+        Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", directory);
+        try
+        {
+            var permissions = PermissionsStore.Preset("safe");
+            permissions.DeniedTools.Add("run_shell");
+            PermissionsStore.Save(permissions);
+            Assert(File.Exists(PermissionsStore.PermissionsPath), "file written");
+            var loaded = PermissionsStore.Load();
+            Assert(loaded.Profile == "safe", "profile persisted");
+            Assert(loaded.DeniedTools.Contains("run_shell"), "denied tools persisted");
+            Assert(loaded.AllowedPaths.Contains("."), "allowed paths persisted");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", previous);
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }),
+    ("audit tail", () =>
+    {
+        var path = Path.Combine(Path.GetTempPath(), "companion-audit-" + Guid.NewGuid().ToString("N") + ".jsonl");
+        try
+        {
+            File.WriteAllLines(path, new[]
+            {
+                JsonSerializer.Serialize(new AuditEntry("t1", "read_file", "Allow", null, "{}", "one")),
+                JsonSerializer.Serialize(new AuditEntry("t2", "run_shell", "Confirmed", "dangerous", "{}", "two")),
+                JsonSerializer.Serialize(new AuditEntry("t3", "write_file", "Allow", null, "{}", "three")),
+            });
+            var entries = AuditReader.Tail(2, path);
+            Assert(entries.Count == 2, "only the last two");
+            Assert(entries[1].Tool == "write_file", "newest last");
+            Assert(AuditReader.Count(path) == 3, "count");
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }),
+};
+
+var failed = 0;
+foreach (var (name, body) in tests)
+{
+    try
+    {
+        body();
+        Console.WriteLine($"ok   {name}");
+    }
+    catch (Exception ex)
+    {
+        failed++;
+        Console.WriteLine($"FAIL {name}: {ex.Message}");
+    }
+}
+Console.WriteLine($"{tests.Count - failed}/{tests.Count} tests passed");
+return failed == 0 ? 0 : 1;
+
+static void Assert(bool condition, string message)
+{
+    if (!condition)
+        throw new Exception(message);
+}
