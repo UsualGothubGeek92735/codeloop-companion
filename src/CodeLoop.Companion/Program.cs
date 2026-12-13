@@ -6,11 +6,26 @@ namespace CodeLoop.Companion;
 public static class Program
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(1.5) };
-    private static readonly bool Color =
-        !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") is null;
 
     public static int Main(string[] args)
     {
+        try
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+        }
+        catch (Exception)
+        {
+            // Redirected consoles may refuse the change.
+        }
+        try
+        {
+            Console.Title = "CodeLoop Companion";
+        }
+        catch (Exception)
+        {
+            // Not supported on every platform.
+        }
+
         try
         {
             return Run(args);
@@ -115,7 +130,8 @@ public static class Program
             DrawHeader(permissions, model, ollamaUrl, ollamaUp, dirty);
             DrawMenu(permissions);
 
-            Console.Write("choice> ");
+            ConsoleUi.Write("choice ", ConsoleColor.Cyan);
+            ConsoleUi.Write(ConsoleUi.Glyph("❯ ", "> "), ConsoleColor.DarkGray);
             var input = Console.ReadLine()?.Trim().ToLowerInvariant();
             if (input is null)
                 return 1;
@@ -173,39 +189,49 @@ public static class Program
         bool ollamaUp,
         bool dirty)
     {
-        WriteColored("CodeLoop Companion", ConsoleColor.Cyan);
-        Console.WriteLine("Manage what the CodeLoop AI is allowed to do.");
-        Console.WriteLine();
-        Console.WriteLine($"permissions: {PermissionsStore.PermissionsPath}" +
-                          (File.Exists(PermissionsStore.PermissionsPath) ? "" : "  (defaults, not saved yet)"));
-        Console.WriteLine($"model:       {model}");
-        Console.WriteLine($"ollama:      {(ollamaUp ? "running" : "offline")} ({ollamaUrl})");
-        Console.WriteLine($"profile:     {permissions.Profile}{(dirty ? "   [unsaved changes]" : "")}");
-        Console.WriteLine(new string('-', 78));
+        var saved = File.Exists(PermissionsStore.PermissionsPath) ? "" : "  (defaults, not saved yet)";
+        ConsoleUi.Box("CodeLoop Companion", new[]
+        {
+            "Manage what the CodeLoop AI is allowed to do.",
+            "",
+            $"permissions  {PrettyPath(PermissionsStore.PermissionsPath)}{saved}",
+            $"model        {model}",
+            $"ollama       {ConsoleUi.Glyph("●", "*")} {(ollamaUp ? "running" : "offline")}  {ollamaUrl}",
+            $"profile      {permissions.Profile}{(dirty ? "   [unsaved changes]" : "")}",
+        });
     }
 
     private static void DrawMenu(Permissions permissions)
     {
-        Row("1", "Read-only mode", OnOff(permissions.ReadOnly));
-        Row("2", "Allow dangerous tools", OnOff(permissions.AllowDangerousTools));
-        Row("3", "Auto-approve dangerous", OnOff(permissions.AutoApproveDangerous));
-        Row("4", "Network access", OnOff(permissions.Network));
-        Row("5", "SSH tools", OnOff(permissions.Ssh));
-        Row("6", "Browser tools", OnOff(permissions.Browser));
-        Row("7", "Hardware tools", OnOff(permissions.Hardware));
-        Row("8", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
-        Row("9", "Denied tools", ShortList(permissions.DeniedTools));
-        Row("10", "Confirm tools", ShortList(permissions.ConfirmTools));
-        Row("11", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
-        Row("12", "Denied paths", ShortList(permissions.DeniedPaths));
-        Row("13", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
-        Row("14", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
-        Row("15", "Apply profile", $"current: {permissions.Profile}");
-        Row("16", "View audit log", $"{AuditReader.Count()} entries");
-        Row("17", "Launch CodeLoop", "");
-        Row("18", "Show effective JSON", "");
-        Row("0", "Save & exit", "");
-        Row("x", "Exit without saving", "");
+        ConsoleUi.Section("Capabilities");
+        ConsoleUi.Row("1", "Read-only mode", ConsoleUi.OnOff(permissions.ReadOnly), ConsoleUi.OnOffColor(permissions.ReadOnly));
+        ConsoleUi.Row("2", "Allow dangerous tools", ConsoleUi.OnOff(permissions.AllowDangerousTools), ConsoleUi.OnOffColor(permissions.AllowDangerousTools));
+        ConsoleUi.Row("3", "Auto-approve dangerous", ConsoleUi.OnOff(permissions.AutoApproveDangerous), ConsoleUi.OnOffColor(permissions.AutoApproveDangerous));
+        ConsoleUi.Row("4", "Network access", ConsoleUi.OnOff(permissions.Network), ConsoleUi.OnOffColor(permissions.Network));
+        ConsoleUi.Row("5", "SSH tools", ConsoleUi.OnOff(permissions.Ssh), ConsoleUi.OnOffColor(permissions.Ssh));
+        ConsoleUi.Row("6", "Browser tools", ConsoleUi.OnOff(permissions.Browser), ConsoleUi.OnOffColor(permissions.Browser));
+        ConsoleUi.Row("7", "Hardware tools", ConsoleUi.OnOff(permissions.Hardware), ConsoleUi.OnOffColor(permissions.Hardware));
+
+        ConsoleUi.Section("Tool access");
+        ConsoleUi.Row("8", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
+        ConsoleUi.Row("9", "Denied tools", ShortList(permissions.DeniedTools));
+        ConsoleUi.Row("10", "Confirm tools", ShortList(permissions.ConfirmTools));
+
+        ConsoleUi.Section("Paths & hosts");
+        ConsoleUi.Row("11", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
+        ConsoleUi.Row("12", "Denied paths", ShortList(permissions.DeniedPaths));
+        ConsoleUi.Row("13", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
+        ConsoleUi.Row("14", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
+
+        ConsoleUi.Section("Actions");
+        ConsoleUi.Row("15", "Apply profile", $"current: {permissions.Profile}");
+        ConsoleUi.Row("16", "View audit log", $"{AuditReader.Count()} entries");
+        ConsoleUi.Row("17", "Launch CodeLoop", "");
+        ConsoleUi.Row("18", "Show effective JSON", "");
+
+        ConsoleUi.Section("Exit");
+        ConsoleUi.Row("0", "Save & exit", "");
+        ConsoleUi.Row("x", "Exit without saving", "");
         Console.WriteLine();
     }
 
@@ -260,7 +286,7 @@ public static class Program
         Console.WriteLine($"Last {entries.Count} audit entries from {PermissionsStore.AuditPath}:");
         foreach (var entry in entries)
         {
-            WriteColored($"{entry.Timestamp}  {entry.Decision,-12} {entry.Tool}", ConsoleColor.Gray);
+            ConsoleUi.Line($"{entry.Timestamp}  {entry.Decision,-12} {entry.Tool}", ConsoleColor.Gray);
             var result = entry.Result.Replace("\r", " ").Replace("\n", " ");
             if (result.Length > 140)
                 result = result[..140] + "...";
@@ -279,21 +305,18 @@ public static class Program
         return PermissionEditing.ParseList(line);
     }
 
-    private static void Row(string key, string label, string value)
-    {
-        const int labelWidth = 26;
-        var dots = new string('.', Math.Max(2, labelWidth - label.Length));
-        Console.WriteLine($"{key,2}  {label} {dots} {value}");
-    }
-
-    private static string OnOff(bool value) => value ? "on" : "off";
-
     private static string ShortList(List<string> items, string empty = "(none)")
     {
         if (items.Count == 0)
             return empty;
         var text = string.Join(", ", items);
         return text.Length <= 46 ? text : text[..46] + "...";
+    }
+
+    private static string PrettyPath(string path)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return path.StartsWith(home, StringComparison.Ordinal) ? "~" + path[home.Length..] : path;
     }
 
     private static string? ReadConfigValue(string property)
@@ -346,27 +369,15 @@ public static class Program
 
     private static bool Confirm(string question)
     {
-        Console.Write(question + " [y/N] ");
+        ConsoleUi.Write($"{ConsoleUi.Glyph("?", "?")} {question} ", ConsoleColor.Yellow);
+        ConsoleUi.Write("[y/N] ", ConsoleColor.DarkGray);
         return Console.ReadLine()?.Trim().ToLowerInvariant() is "y" or "yes";
     }
 
     private static void Pause()
     {
-        Console.Write("press enter to continue...");
+        ConsoleUi.Write("press enter to continue...", ConsoleColor.DarkGray);
         Console.ReadLine();
-    }
-
-    private static void WriteColored(string text, ConsoleColor color)
-    {
-        if (!Color)
-        {
-            Console.WriteLine(text);
-            return;
-        }
-        var previous = Console.ForegroundColor;
-        Console.ForegroundColor = color;
-        Console.WriteLine(text);
-        Console.ForegroundColor = previous;
     }
 
     private static string Value(string[] args, ref int index, string option)
