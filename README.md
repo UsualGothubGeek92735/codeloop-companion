@@ -16,9 +16,15 @@ Download the archive for your platform from the **Releases** section:
 
 | Platform | Asset |
 |---|---|
-| Windows x86_64 | `codeloop-companion-windows-x86_64.zip` |
-| macOS (Apple Silicon) | `codeloop-companion-macos-arm64.tar.gz` |
-| Linux x86_64 | `codeloop-companion-linux-x86_64.tar.gz` |
+| Windows x86_64 | `codeloop-companion-windows-x86_64.exe` or `.zip` |
+| Linux x86_64 | `codeloop-companion-linux-x86_64` or `.tar.gz` |
+| Linux arm64 | `codeloop-companion-linux-arm64` or `.tar.gz` |
+| macOS arm64 | `codeloop-companion-macos-arm64` or `.tar.gz` |
+| Source code | `codeloop-companion-source.tar.gz` |
+
+Each archive holds a single self-contained executable - no loose `.dll` files and no .NET
+install needed. On macOS/Linux use the archive (it keeps the executable bit) or `chmod +x`
+the downloaded binary.
 
 Extract and run `codeloop-companion` (`codeloop-companion.exe` on Windows).
 
@@ -114,8 +120,9 @@ Configuration lives in:
 
 ## Releases
 
-Every push to `main` runs the tests, publishes self-contained builds for Windows, macOS and
-Linux, and creates a new GitHub release with the archives attached.
+Every push to `main` runs the tests, publishes single-file self-contained executables for
+Windows, macOS and Linux, and creates a new GitHub release with the executables, archives,
+source code and detailed release notes.
 
 ## License
 
