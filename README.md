@@ -108,10 +108,12 @@ CodeLoop records every tool call (allowed, confirmed, denied or declined) in
 `audit.jsonl` next to the permissions file. The companion's **View audit log** option and the
 `--audit` flag show the latest entries.
 
-## Wake word
+## Voice settings
 
-Menu item **21 (Voice → Wake word)** changes the name CodeLoop listens for during voice chat.
-It is saved as `wakeWord` in CodeLoop's `config.json`, alongside your other settings.
+The **Voice** section of the menu manages CodeLoop's voice options in its `config.json`:
+
+- **21 Wake word** - the name CodeLoop listens for during voice chat.
+- **22 Voice chat** - turns voice chat off or back on.
 
 ## Development
 

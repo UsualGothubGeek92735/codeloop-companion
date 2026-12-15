@@ -190,6 +190,14 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "22":
+                {
+                    var enabled = ReadConfigBool("voiceEnabled", true);
+                    SetConfigBool("voiceEnabled", !enabled);
+                    Console.WriteLine($"Voice chat {(!enabled ? "turned on" : "turned off")}.");
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -249,6 +257,8 @@ public static class Program
 
         ConsoleUi.Section("Voice");
         ConsoleUi.Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
+        var voiceEnabled = ReadConfigBool("voiceEnabled", true);
+        ConsoleUi.Row("22", "Voice chat", ConsoleUi.OnOff(voiceEnabled), ConsoleUi.OnOffColor(voiceEnabled));
 
         ConsoleUi.Section("Exit");
         ConsoleUi.Row("0", "Save & exit", "");
@@ -361,7 +371,13 @@ public static class Program
         return null;
     }
 
-    private static void SetConfigValue(string key, string value)
+    private static void SetConfigValue(string key, string value) =>
+        SetConfigNode(key, JsonValue.Create(value));
+
+    private static void SetConfigBool(string key, bool value) =>
+        SetConfigNode(key, JsonValue.Create(value));
+
+    private static void SetConfigNode(string key, JsonNode? value)
     {
         Directory.CreateDirectory(PermissionsStore.ConfigDir);
         JsonObject root;
@@ -385,6 +401,27 @@ public static class Program
         File.WriteAllText(
             PermissionsStore.ConfigPath,
             root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static bool ReadConfigBool(string property, bool fallback)
+    {
+        try
+        {
+            if (!File.Exists(PermissionsStore.ConfigPath))
+                return fallback;
+            using var document = JsonDocument.Parse(File.ReadAllText(PermissionsStore.ConfigPath));
+            foreach (var item in document.RootElement.EnumerateObject())
+            {
+                if (item.Name.Equals(property, StringComparison.OrdinalIgnoreCase) &&
+                    (item.Value.ValueKind == JsonValueKind.True || item.Value.ValueKind == JsonValueKind.False))
+                    return item.Value.GetBoolean();
+            }
+        }
+        catch (JsonException)
+        {
+            // ignore a broken config
+        }
+        return fallback;
     }
 
     private static bool CheckOllama(string url)
