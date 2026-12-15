@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace CodeLoop.Companion;
 
@@ -176,6 +177,19 @@ public static class Program
                     Console.WriteLine(JsonSerializer.Serialize(permissions, PermissionsStore.JsonOptions));
                     Pause();
                     break;
+                case "21":
+                {
+                    var current = ReadConfigValue("wakeWord") ?? "CodeLoop";
+                    Console.Write($"New wake word [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(entered))
+                    {
+                        SetConfigValue("wakeWord", entered);
+                        Console.WriteLine($"Wake word saved: {entered}");
+                    }
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -232,6 +246,9 @@ public static class Program
         ConsoleUi.Row("18", "View audit log", $"{AuditReader.Count()} entries");
         ConsoleUi.Row("19", "Launch CodeLoop", "");
         ConsoleUi.Row("20", "Show effective JSON", "");
+
+        ConsoleUi.Section("Voice");
+        ConsoleUi.Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
 
         ConsoleUi.Section("Exit");
         ConsoleUi.Row("0", "Save & exit", "");
@@ -342,6 +359,32 @@ public static class Program
             // ignore a broken config
         }
         return null;
+    }
+
+    private static void SetConfigValue(string key, string value)
+    {
+        Directory.CreateDirectory(PermissionsStore.ConfigDir);
+        JsonObject root;
+        if (File.Exists(PermissionsStore.ConfigPath))
+        {
+            try
+            {
+                root = JsonNode.Parse(File.ReadAllText(PermissionsStore.ConfigPath)) as JsonObject
+                       ?? new JsonObject();
+            }
+            catch (JsonException)
+            {
+                root = new JsonObject();
+            }
+        }
+        else
+        {
+            root = new JsonObject();
+        }
+        root[key] = value;
+        File.WriteAllText(
+            PermissionsStore.ConfigPath,
+            root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
     private static bool CheckOllama(string url)
