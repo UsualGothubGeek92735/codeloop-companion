@@ -1,10 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <rect width="128" height="128" rx="28" fill="#0f172a"/>
-  <circle cx="64" cy="64" r="52" fill="none" stroke="#1e293b" stroke-width="2" stroke-dasharray="6 10" opacity="0.6"/>
-  <path d="M64 18 L102 32 V62 C102 84 86 101 64 110 C42 101 26 84 26 62 V32 Z"
-        fill="none" stroke="#22d3ee" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M46 50 H82" stroke="#a78bfa" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="56" cy="50" r="8" fill="#0f172a" stroke="#a78bfa" stroke-width="6"/>
-  <path d="M46 74 H82" stroke="#22d3ee" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="74" cy="74" r="8" fill="#0f172a" stroke="#22d3ee" stroke-width="6"/>
+  <path d="M64 14 L104 30 V62 C104 86 88 104 64 114 C40 104 24 86 24 62 V30 Z"
+        fill="#0b1220" stroke="#22d3ee" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="#a78bfa">
+    <rect x="59" y="26" width="10" height="16" rx="3"/>
+    <rect x="59" y="72" width="10" height="16" rx="3"/>
+    <rect x="26" y="59" width="16" height="10" rx="3"/>
+    <rect x="86" y="59" width="16" height="10" rx="3"/>
+    <g transform="rotate(45 64 57)">
+      <rect x="59" y="26" width="10" height="16" rx="3"/>
+      <rect x="59" y="72" width="10" height="16" rx="3"/>
+      <rect x="26" y="59" width="16" height="10" rx="3"/>
+      <rect x="86" y="59" width="16" height="10" rx="3"/>
+    </g>
+  </g>
+  <circle cx="64" cy="57" r="20" fill="#0f172a" stroke="#a78bfa" stroke-width="6"/>
+  <circle cx="64" cy="57" r="7" fill="none" stroke="#22d3ee" stroke-width="5"/>
 </svg>
