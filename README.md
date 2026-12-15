@@ -91,6 +91,7 @@ list. Booleans accept `true/false`, `on/off`, `yes/no` and `1/0`.
 | `browser` | Blocks browser automation |
 | `hardware` | Blocks serial hardware tools |
 | `allowAdmin` | Whether commands needing root/admin are allowed. The **No Admin** toggle turns this off. |
+| `offlineMode` | Blocks web search/fetch, browser tools and software installation. Local Ollama, files and shell still work. |
 | `allowedTools` | If non-empty, only these tools may run |
 | `deniedTools` | Always blocked |
 | `confirmTools` | Always ask for confirmation |

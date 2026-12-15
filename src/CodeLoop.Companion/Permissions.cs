@@ -14,6 +14,7 @@ public sealed class Permissions
     public bool Browser { get; set; } = true;
     public bool Hardware { get; set; } = true;
     public bool AllowAdmin { get; set; } = true;
+    public bool OfflineMode { get; set; }
     public List<string> AllowedTools { get; set; } = new();
     public List<string> DeniedTools { get; set; } = new();
     public List<string> ConfirmTools { get; set; } = new();
@@ -58,6 +59,7 @@ public sealed class Permissions
         text.AppendLine($"browser:              {OnOff(Browser)}");
         text.AppendLine($"hardware:             {OnOff(Hardware)}");
         text.AppendLine($"admin/elevated:       {(AllowAdmin ? "allowed" : "blocked (No Admin)")}");
+        text.AppendLine($"offline mode:         {OnOff(OfflineMode)}");
         text.AppendLine($"allowed tools:        {List(AllowedTools)}");
         text.AppendLine($"denied tools:         {List(DeniedTools)}");
         text.AppendLine($"confirm tools:        {List(ConfirmTools)}");
@@ -176,6 +178,7 @@ public static class PermissionEditing
             case "hardware": permissions.Hardware = ParseBool(value); break;
             case "allowadmin": permissions.AllowAdmin = ParseBool(value); break;
             case "noadmin": permissions.AllowAdmin = !ParseBool(value); break;
+            case "offlinemode": permissions.OfflineMode = ParseBool(value); break;
             case "allowedtools": permissions.AllowedTools = ParseList(value); break;
             case "deniedtools": permissions.DeniedTools = ParseList(value); break;
             case "confirmtools": permissions.ConfirmTools = ParseList(value); break;

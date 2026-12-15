@@ -40,6 +40,14 @@ var tests = new List<(string Name, Action Body)>
         Assert(permissions.AllowAdmin, "allowAdmin restores them");
         Assert(!PermissionsStore.Preset("safe").AllowAdmin, "safe profile uses No Admin");
     }),
+    ("Offline mode toggle", () =>
+    {
+        var permissions = new Permissions();
+        PermissionEditing.Apply(permissions, "offlineMode=true");
+        Assert(permissions.OfflineMode, "offline mode enabled");
+        PermissionEditing.Apply(permissions, "offlineMode=false");
+        Assert(!permissions.OfflineMode, "offline mode disabled");
+    }),
     ("permissions round-trip through disk", () =>
     {
         var directory = Path.Combine(Path.GetTempPath(), "companion-test-" + Guid.NewGuid().ToString("N"));
