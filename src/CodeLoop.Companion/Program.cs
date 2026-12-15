@@ -198,6 +198,44 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "23":
+                {
+                    var currentVoice = ReadConfigValue("voiceName") ?? "";
+                    var codeloop = FindOnPath("codeloop");
+                    if (codeloop is not null)
+                    {
+                        var list = Exec.Capture(codeloop, new[] { "voices" }, timeoutMs: 20_000);
+                        Console.WriteLine(list.Stdout.Trim());
+                        if (list.Stderr.Trim().Length > 0)
+                            Console.WriteLine(list.Stderr.Trim());
+                    }
+                    else
+                    {
+                        Console.WriteLine("codeloop was not found; you can still save a voice name for later.");
+                    }
+
+                    Console.Write($"Voice name [{(currentVoice.Length > 0 ? currentVoice : "default")}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(entered))
+                    {
+                        SetConfigValue("voiceName", entered);
+                        Console.WriteLine($"Voice saved: {entered}");
+                    }
+
+                    if (codeloop is not null)
+                    {
+                        Console.WriteLine("Playing an example...");
+                        var preview = Exec.Interactive(codeloop, new[]
+                        {
+                            "voice-preview",
+                            "Hi, I'm CodeLoop. This is how my voice sounds.",
+                        });
+                        if (preview != 0)
+                            Console.WriteLine("Preview failed - is a text-to-speech engine installed? Run `codeloop voice-setup`.");
+                    }
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -259,6 +297,7 @@ public static class Program
         ConsoleUi.Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
         var voiceEnabled = ReadConfigBool("voiceEnabled", true);
         ConsoleUi.Row("22", "Voice chat", ConsoleUi.OnOff(voiceEnabled), ConsoleUi.OnOffColor(voiceEnabled));
+        ConsoleUi.Row("23", "Voice", ReadConfigValue("voiceName") is { Length: > 0 } name ? name : "default");
 
         ConsoleUi.Section("Exit");
         ConsoleUi.Row("0", "Save & exit", "");

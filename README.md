@@ -114,6 +114,8 @@ The **Voice** section of the menu manages CodeLoop's voice options in its `confi
 
 - **21 Wake word** - the name CodeLoop listens for during voice chat.
 - **22 Voice chat** - turns voice chat off or back on.
+- **23 Voice** - lists the available text-to-speech voices, saves your choice and plays an
+  audio example with it.
 
 ## Development
 
