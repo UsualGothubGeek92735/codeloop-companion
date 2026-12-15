@@ -114,6 +114,15 @@ dotnet run --project tests/CodeLoop.Companion.Tests/CodeLoop.Companion.Tests.csp
 dotnet run --project src/CodeLoop.Companion/CodeLoop.Companion.csproj
 ```
 
+Helper scripts:
+
+| Script | Purpose |
+|---|---|
+| `scripts/dev.sh` | Run the companion from source |
+| `scripts/test.sh` | Run the test suite |
+| `scripts/install.sh` | Publish, install the launcher and desktop entry |
+| `scripts/uninstall.sh` | Remove the installation (settings are kept) |
+
 Configuration lives in:
 
 - Linux/macOS: `~/.config/codeloop/`

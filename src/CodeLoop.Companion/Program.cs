@@ -366,6 +366,18 @@ public static class Program
             if (OperatingSystem.IsWindows() && File.Exists(candidate + ".exe"))
                 return candidate + ".exe";
         }
+
+        if (name == "codeloop")
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var fallback = OperatingSystem.IsWindows()
+                ? Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "CodeLoop", "bin", "codeloop.cmd")
+                : Path.Combine(home, ".local", "bin", "codeloop");
+            if (File.Exists(fallback))
+                return fallback;
+        }
         return null;
     }
 
