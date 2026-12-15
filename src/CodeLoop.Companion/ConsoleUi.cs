@@ -55,14 +55,20 @@ public static class ConsoleUi
         Line(title.ToUpperInvariant(), ConsoleColor.DarkGray);
     }
 
-    public static void Row(string key, string label, string value, ConsoleColor? valueColor = null)
+    public static void Row(
+        string key,
+        string label,
+        string value,
+        ConsoleColor? valueColor = null,
+        bool selected = false)
     {
         const int labelWidth = 28;
         var dots = new string('.', Math.Max(2, labelWidth - label.Length));
-        Write($"{key,2}  ", ConsoleColor.White);
+        Write(selected ? "❯ " : "  ", selected ? ConsoleColor.Cyan : ConsoleColor.DarkGray);
+        Write($"{key,2}  ", selected ? ConsoleColor.Cyan : ConsoleColor.White);
         Write(label + " ");
         Write(dots + " ", ConsoleColor.DarkGray);
-        Line(value, valueColor);
+        Line(value, selected ? ConsoleColor.Cyan : valueColor);
     }
 
     public static string OnOff(bool value) => value ? "on" : "off";

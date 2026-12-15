@@ -43,15 +43,19 @@ codeloop-companion
  1  Read-only mode ............. off
  2  Allow dangerous tools ..... on
  3  Auto-approve dangerous ... off
- 4  Network access ........... on
- 5  SSH tools ................ on
+ 4  No Admin mode ............. off
+ 5  Offline mode .............. off
  ...
  0  Save & exit
  x  Exit without saving
 ```
 
-Every change is held in memory until you choose **Save & exit** (`0`). Options `15` applies a
-profile, `16` shows the audit log, `17` launches CodeLoop and `18` prints the effective JSON.
+Navigate with **↑/↓ (or a/d)**, press **Enter** to select an option, **s** to save and exit,
+**q** to quit without saving, or **0** to save and exit.
+
+Permission changes are held in memory until you save. Changes in the Voice and **AI settings**
+sections (model, Ollama URL, temperature, max steps, review rounds, auto-approve, wake word,
+voice, voice chat) are written to CodeLoop's `config.json` immediately.
 
 ## Command line
 

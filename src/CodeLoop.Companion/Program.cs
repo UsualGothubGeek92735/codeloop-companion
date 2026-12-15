@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -6,6 +7,16 @@ namespace CodeLoop.Companion;
 
 public static class Program
 {
+    private static readonly string[] MenuKeys =
+    {
+        "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        "10", "11", "12", "13", "14", "15", "16",
+        "17", "18", "19", "20",
+        "21", "22", "23",
+        "24", "25", "26", "27", "28", "29",
+        "0", "x",
+    };
+
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(1.5) };
 
     public static int Main(string[] args)
@@ -123,17 +134,65 @@ public static class Program
         var ollamaUrl = ReadConfigValue("ollamaUrl") ?? "http://localhost:11434";
         var ollamaUp = CheckOllama(ollamaUrl);
         var dirty = false;
+        var selected = 0;
+
+        string? ReadSelection()
+        {
+            while (true)
+            {
+                if (!Console.IsOutputRedirected)
+                    Console.Clear();
+                DrawHeader(permissions, model, ollamaUrl, ollamaUp, dirty);
+                DrawMenu(permissions, MenuKeys[selected], showHint: true);
+                var info = Console.ReadKey(true);
+                switch (info.Key)
+                {
+                    case ConsoleKey.UpArrow:
+                    case ConsoleKey.LeftArrow:
+                        selected = (selected - 1 + MenuKeys.Length) % MenuKeys.Length;
+                        break;
+                    case ConsoleKey.DownArrow:
+                    case ConsoleKey.RightArrow:
+                        selected = (selected + 1) % MenuKeys.Length;
+                        break;
+                    case ConsoleKey.Enter:
+                        return MenuKeys[selected];
+                    case ConsoleKey.Escape:
+                        return "x";
+                    default:
+                        var character = char.ToLowerInvariant(info.KeyChar);
+                        if (character == 'a')
+                            selected = (selected - 1 + MenuKeys.Length) % MenuKeys.Length;
+                        else if (character == 'd')
+                            selected = (selected + 1) % MenuKeys.Length;
+                        else if (character == 's')
+                            return "0";
+                        else if (character == 'q')
+                            return "x";
+                        else if (character == '0')
+                            return "0";
+                        break;
+                }
+            }
+        }
 
         while (true)
         {
-            if (!Console.IsOutputRedirected)
-                Console.Clear();
-            DrawHeader(permissions, model, ollamaUrl, ollamaUp, dirty);
-            DrawMenu(permissions);
-
-            ConsoleUi.Write("choice ", ConsoleColor.Cyan);
-            ConsoleUi.Write(ConsoleUi.Glyph("❯ ", "> "), ConsoleColor.DarkGray);
-            var input = Console.ReadLine()?.Trim().ToLowerInvariant();
+            string? input;
+            if (Console.IsInputRedirected)
+            {
+                if (!Console.IsOutputRedirected)
+                    Console.Clear();
+                DrawHeader(permissions, model, ollamaUrl, ollamaUp, dirty);
+                DrawMenu(permissions, null, showHint: false);
+                ConsoleUi.Write("choice ", ConsoleColor.Cyan);
+                ConsoleUi.Write(ConsoleUi.Glyph("❯ ", "> "), ConsoleColor.DarkGray);
+                input = Console.ReadLine()?.Trim().ToLowerInvariant();
+            }
+            else
+            {
+                input = ReadSelection();
+            }
             if (input is null)
                 return 1;
 
@@ -199,8 +258,7 @@ public static class Program
                     break;
                 }
                 case "23":
-                {
-                    var currentVoice = ReadConfigValue("voiceName") ?? "";
+                {                    var currentVoice = ReadConfigValue("voiceName") ?? "";
                     var codeloop = FindOnPath("codeloop");
                     if (codeloop is not null)
                     {
@@ -236,6 +294,95 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "24":
+                {
+                    var current = ReadConfigValue("model") ?? "";
+                    Console.Write($"Model [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(entered))
+                    {
+                        SetConfigValue("model", entered);
+                        model = entered;
+                        Console.WriteLine($"Model saved: {entered}");
+                    }
+                    Pause();
+                    break;
+                }
+                case "25":
+                {
+                    var current = ReadConfigValue("ollamaUrl") ?? "http://localhost:11434";
+                    Console.Write($"Ollama URL [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(entered))
+                    {
+                        SetConfigValue("ollamaUrl", entered);
+                        ollamaUrl = entered;
+                        ollamaUp = CheckOllama(ollamaUrl);
+                        Console.WriteLine($"Ollama URL saved: {entered}");
+                    }
+                    Pause();
+                    break;
+                }
+                case "26":
+                {
+                    var current = ReadConfigValue("temperature") ?? "0.2";
+                    Console.Write($"Temperature 0-2 [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (double.TryParse(entered, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature) &&
+                        temperature is >= 0 and <= 2)
+                    {
+                        SetConfigNumber("temperature", temperature);
+                        Console.WriteLine($"Temperature saved: {temperature}");
+                    }
+                    else if (!string.IsNullOrEmpty(entered))
+                    {
+                        Console.WriteLine("Invalid temperature; nothing changed.");
+                    }
+                    Pause();
+                    break;
+                }
+                case "27":
+                {
+                    var current = ReadConfigValue("maxSteps") ?? "40";
+                    Console.Write($"Max steps 1-1000 [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (int.TryParse(entered, out var steps) && steps is >= 1 and <= 1000)
+                    {
+                        SetConfigInt("maxSteps", steps);
+                        Console.WriteLine($"Max steps saved: {steps}");
+                    }
+                    else if (!string.IsNullOrEmpty(entered))
+                    {
+                        Console.WriteLine("Invalid number; nothing changed.");
+                    }
+                    Pause();
+                    break;
+                }
+                case "28":
+                {
+                    var current = ReadConfigValue("maxReviewRounds") ?? "4";
+                    Console.Write($"Review rounds 0-50 [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (int.TryParse(entered, out var rounds) && rounds is >= 0 and <= 50)
+                    {
+                        SetConfigInt("maxReviewRounds", rounds);
+                        Console.WriteLine($"Review rounds saved: {rounds}");
+                    }
+                    else if (!string.IsNullOrEmpty(entered))
+                    {
+                        Console.WriteLine("Invalid number; nothing changed.");
+                    }
+                    Pause();
+                    break;
+                }
+                case "29":
+                {
+                    var enabled = ReadConfigBool("autoApprove", false);
+                    SetConfigBool("autoApprove", !enabled);
+                    Console.WriteLine($"Auto-approve {(!enabled ? "enabled" : "disabled")}.");
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -263,45 +410,61 @@ public static class Program
         });
     }
 
-    private static void DrawMenu(Permissions permissions)
+    private static void DrawMenu(Permissions permissions, string? selectedKey, bool showHint)
     {
+        void Row(string key, string label, string value, ConsoleColor? color = null) =>
+            ConsoleUi.Row(key, label, value, color, selected: key == selectedKey);
+
         ConsoleUi.Section("Capabilities");
-        ConsoleUi.Row("1", "Read-only mode", ConsoleUi.OnOff(permissions.ReadOnly), ConsoleUi.OnOffColor(permissions.ReadOnly));
-        ConsoleUi.Row("2", "Allow dangerous tools", ConsoleUi.OnOff(permissions.AllowDangerousTools), ConsoleUi.OnOffColor(permissions.AllowDangerousTools));
-        ConsoleUi.Row("3", "Auto-approve dangerous", ConsoleUi.OnOff(permissions.AutoApproveDangerous), ConsoleUi.OnOffColor(permissions.AutoApproveDangerous));
-        ConsoleUi.Row("4", "No Admin mode", ConsoleUi.OnOff(!permissions.AllowAdmin), ConsoleUi.OnOffColor(!permissions.AllowAdmin));
-        ConsoleUi.Row("5", "Offline mode", ConsoleUi.OnOff(permissions.OfflineMode), ConsoleUi.OnOffColor(permissions.OfflineMode));
-        ConsoleUi.Row("6", "Network access", ConsoleUi.OnOff(permissions.Network), ConsoleUi.OnOffColor(permissions.Network));
-        ConsoleUi.Row("7", "SSH tools", ConsoleUi.OnOff(permissions.Ssh), ConsoleUi.OnOffColor(permissions.Ssh));
-        ConsoleUi.Row("8", "Browser tools", ConsoleUi.OnOff(permissions.Browser), ConsoleUi.OnOffColor(permissions.Browser));
-        ConsoleUi.Row("9", "Hardware tools", ConsoleUi.OnOff(permissions.Hardware), ConsoleUi.OnOffColor(permissions.Hardware));
+        Row("1", "Read-only mode", ConsoleUi.OnOff(permissions.ReadOnly), ConsoleUi.OnOffColor(permissions.ReadOnly));
+        Row("2", "Allow dangerous tools", ConsoleUi.OnOff(permissions.AllowDangerousTools), ConsoleUi.OnOffColor(permissions.AllowDangerousTools));
+        Row("3", "Auto-approve dangerous", ConsoleUi.OnOff(permissions.AutoApproveDangerous), ConsoleUi.OnOffColor(permissions.AutoApproveDangerous));
+        Row("4", "No Admin mode", ConsoleUi.OnOff(!permissions.AllowAdmin), ConsoleUi.OnOffColor(!permissions.AllowAdmin));
+        Row("5", "Offline mode", ConsoleUi.OnOff(permissions.OfflineMode), ConsoleUi.OnOffColor(permissions.OfflineMode));
+        Row("6", "Network access", ConsoleUi.OnOff(permissions.Network), ConsoleUi.OnOffColor(permissions.Network));
+        Row("7", "SSH tools", ConsoleUi.OnOff(permissions.Ssh), ConsoleUi.OnOffColor(permissions.Ssh));
+        Row("8", "Browser tools", ConsoleUi.OnOff(permissions.Browser), ConsoleUi.OnOffColor(permissions.Browser));
+        Row("9", "Hardware tools", ConsoleUi.OnOff(permissions.Hardware), ConsoleUi.OnOffColor(permissions.Hardware));
 
         ConsoleUi.Section("Tool access");
-        ConsoleUi.Row("10", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
-        ConsoleUi.Row("11", "Denied tools", ShortList(permissions.DeniedTools));
-        ConsoleUi.Row("12", "Confirm tools", ShortList(permissions.ConfirmTools));
+        Row("10", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
+        Row("11", "Denied tools", ShortList(permissions.DeniedTools));
+        Row("12", "Confirm tools", ShortList(permissions.ConfirmTools));
 
         ConsoleUi.Section("Paths & hosts");
-        ConsoleUi.Row("13", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
-        ConsoleUi.Row("14", "Denied paths", ShortList(permissions.DeniedPaths));
-        ConsoleUi.Row("15", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
-        ConsoleUi.Row("16", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
+        Row("13", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
+        Row("14", "Denied paths", ShortList(permissions.DeniedPaths));
+        Row("15", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
+        Row("16", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
 
         ConsoleUi.Section("Actions");
-        ConsoleUi.Row("17", "Apply profile", $"current: {permissions.Profile}");
-        ConsoleUi.Row("18", "View audit log", $"{AuditReader.Count()} entries");
-        ConsoleUi.Row("19", "Launch CodeLoop", "");
-        ConsoleUi.Row("20", "Show effective JSON", "");
+        Row("17", "Apply profile", $"current: {permissions.Profile}");
+        Row("18", "View audit log", $"{AuditReader.Count()} entries");
+        Row("19", "Launch CodeLoop", "");
+        Row("20", "Show effective JSON", "");
 
         ConsoleUi.Section("Voice");
-        ConsoleUi.Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
+        Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
         var voiceEnabled = ReadConfigBool("voiceEnabled", true);
-        ConsoleUi.Row("22", "Voice chat", ConsoleUi.OnOff(voiceEnabled), ConsoleUi.OnOffColor(voiceEnabled));
-        ConsoleUi.Row("23", "Voice", ReadConfigValue("voiceName") is { Length: > 0 } name ? name : "default");
+        Row("22", "Voice chat", ConsoleUi.OnOff(voiceEnabled), ConsoleUi.OnOffColor(voiceEnabled));
+        var voiceName = ReadConfigValue("voiceName") ?? "";
+        Row("23", "Voice", voiceName.Length > 0 ? voiceName : "default");
+
+        ConsoleUi.Section("AI settings");
+        Row("24", "Model", ReadConfigValue("model") ?? "unknown");
+        Row("25", "Ollama URL", ReadConfigValue("ollamaUrl") ?? "http://localhost:11434");
+        Row("26", "Temperature", ReadConfigValue("temperature") ?? "0.2");
+        Row("27", "Max steps", ReadConfigValue("maxSteps") ?? "40");
+        Row("28", "Review rounds", ReadConfigValue("maxReviewRounds") ?? "4");
+        var autoApprove = ReadConfigBool("autoApprove", false);
+        Row("29", "Auto-approve", ConsoleUi.OnOff(autoApprove), ConsoleUi.OnOffColor(autoApprove));
 
         ConsoleUi.Section("Exit");
-        ConsoleUi.Row("0", "Save & exit", "");
-        ConsoleUi.Row("x", "Exit without saving", "");
+        Row("0", "Save & exit", "");
+        Row("x", "Exit without saving", "");
+
+        if (showHint)
+            ConsoleUi.Line("  ↑/↓ or a/d to move  ·  Enter to select  ·  s saves & exits  ·  q quits", ConsoleColor.DarkGray);
         Console.WriteLine();
     }
 
@@ -398,9 +561,16 @@ public static class Program
             using var document = JsonDocument.Parse(File.ReadAllText(PermissionsStore.ConfigPath));
             foreach (var item in document.RootElement.EnumerateObject())
             {
-                if (item.Name.Equals(property, StringComparison.OrdinalIgnoreCase) &&
-                    item.Value.ValueKind == JsonValueKind.String)
-                    return item.Value.GetString();
+                if (!item.Name.Equals(property, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return item.Value.ValueKind switch
+                {
+                    JsonValueKind.String => item.Value.GetString(),
+                    JsonValueKind.Number => item.Value.GetRawText(),
+                    JsonValueKind.True => "true",
+                    JsonValueKind.False => "false",
+                    _ => null,
+                };
             }
         }
         catch (JsonException)
@@ -414,6 +584,12 @@ public static class Program
         SetConfigNode(key, JsonValue.Create(value));
 
     private static void SetConfigBool(string key, bool value) =>
+        SetConfigNode(key, JsonValue.Create(value));
+
+    private static void SetConfigNumber(string key, double value) =>
+        SetConfigNode(key, JsonValue.Create(value));
+
+    private static void SetConfigInt(string key, int value) =>
         SetConfigNode(key, JsonValue.Create(value));
 
     private static void SetConfigNode(string key, JsonNode? value)
