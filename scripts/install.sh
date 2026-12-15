@@ -7,6 +7,8 @@ INSTALL_DIR="${CODELOOP_COMPANION_INSTALL_DIR:-$HOME/.local/lib/codeloop-compani
 BIN_DIR="$HOME/.local/bin"
 APPS_DIR="$HOME/.local/share/applications"
 DESKTOP_DIR="$HOME/Desktop"
+ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
+ICON_PATH="$ICON_DIR/codeloop-companion.svg"
 
 DOTNET="${DOTNET:-}"
 if [ -z "$DOTNET" ]; then
@@ -21,7 +23,8 @@ if [ -z "$DOTNET" ]; then
   fi
 fi
 
-mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$APPS_DIR" "$DESKTOP_DIR"
+mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$APPS_DIR" "$DESKTOP_DIR" "$ICON_DIR"
+cp assets/codeloop-companion.svg "$ICON_PATH"
 echo "Publishing CodeLoop Companion to $INSTALL_DIR ..."
 "$DOTNET" publish src/CodeLoop.Companion/CodeLoop.Companion.csproj -c Release -o "$INSTALL_DIR" \
   -p:DebugType=None -p:DebugSymbols=false -v quiet
@@ -42,7 +45,7 @@ GenericName=CodeLoop Permission Manager
 Comment=Manage CodeLoop permissions, capabilities and audit log
 Exec=$BIN_DIR/codeloop-companion
 Path=$HOME
-Icon=utilities-terminal
+Icon=codeloop-companion
 Terminal=true
 Categories=Development;
 Keywords=AI;CodeLoop;permissions;agent;
@@ -53,5 +56,6 @@ chmod +x "$DESKTOP_DIR/codeloop-companion.desktop"
 
 gio set "$DESKTOP_DIR/codeloop-companion.desktop" metadata::trusted true 2>/dev/null || true
 update-desktop-database "$APPS_DIR" 2>/dev/null || true
+gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
 echo "Installed. Run: codeloop-companion"
