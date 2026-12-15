@@ -13,6 +13,7 @@ public sealed class Permissions
     public bool Ssh { get; set; } = true;
     public bool Browser { get; set; } = true;
     public bool Hardware { get; set; } = true;
+    public bool AllowAdmin { get; set; } = true;
     public List<string> AllowedTools { get; set; } = new();
     public List<string> DeniedTools { get; set; } = new();
     public List<string> ConfirmTools { get; set; } = new();
@@ -56,6 +57,7 @@ public sealed class Permissions
         text.AppendLine($"ssh:                  {OnOff(Ssh)}");
         text.AppendLine($"browser:              {OnOff(Browser)}");
         text.AppendLine($"hardware:             {OnOff(Hardware)}");
+        text.AppendLine($"admin/elevated:       {(AllowAdmin ? "allowed" : "blocked (No Admin)")}");
         text.AppendLine($"allowed tools:        {List(AllowedTools)}");
         text.AppendLine($"denied tools:         {List(DeniedTools)}");
         text.AppendLine($"confirm tools:        {List(ConfirmTools)}");
@@ -128,9 +130,11 @@ public static class PermissionsStore
         {
             case "readonly":
                 permissions.ReadOnly = true;
+                permissions.AllowAdmin = false;
                 break;
             case "safe":
                 permissions.AllowedPaths = new List<string> { "." };
+                permissions.AllowAdmin = false;
                 permissions.ConfirmTools = new List<string>
                 {
                     "run_shell", "ssh_exec", "ssh_send_file", "delete_path", "serial_send",
@@ -138,6 +142,7 @@ public static class PermissionsStore
                 break;
             case "full":
                 permissions.AutoApproveDangerous = true;
+                permissions.AllowAdmin = true;
                 permissions.DeniedPaths.Clear();
                 permissions.DeniedCommandPatterns.Clear();
                 break;
@@ -169,6 +174,8 @@ public static class PermissionEditing
             case "ssh": permissions.Ssh = ParseBool(value); break;
             case "browser": permissions.Browser = ParseBool(value); break;
             case "hardware": permissions.Hardware = ParseBool(value); break;
+            case "allowadmin": permissions.AllowAdmin = ParseBool(value); break;
+            case "noadmin": permissions.AllowAdmin = !ParseBool(value); break;
             case "allowedtools": permissions.AllowedTools = ParseList(value); break;
             case "deniedtools": permissions.DeniedTools = ParseList(value); break;
             case "confirmtools": permissions.ConfirmTools = ParseList(value); break;

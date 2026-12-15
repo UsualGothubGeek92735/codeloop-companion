@@ -31,6 +31,15 @@ var tests = new List<(string Name, Action Body)>
         Assert(permissions.ReadOnly, "read-only toggled");
         Assert(permissions.AllowedSshHosts.Count == 2, "ssh hosts parsed");
     }),
+    ("No Admin toggle", () =>
+    {
+        var permissions = new Permissions();
+        PermissionEditing.Apply(permissions, "noAdmin=true");
+        Assert(!permissions.AllowAdmin, "No Admin turns off elevated rights");
+        PermissionEditing.Apply(permissions, "allowAdmin=true");
+        Assert(permissions.AllowAdmin, "allowAdmin restores them");
+        Assert(!PermissionsStore.Preset("safe").AllowAdmin, "safe profile uses No Admin");
+    }),
     ("permissions round-trip through disk", () =>
     {
         var directory = Path.Combine(Path.GetTempPath(), "companion-test-" + Guid.NewGuid().ToString("N"));

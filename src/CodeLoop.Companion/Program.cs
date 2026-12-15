@@ -149,28 +149,29 @@ public static class Program
                 case "1": permissions.ReadOnly = !permissions.ReadOnly; dirty = true; break;
                 case "2": permissions.AllowDangerousTools = !permissions.AllowDangerousTools; dirty = true; break;
                 case "3": permissions.AutoApproveDangerous = !permissions.AutoApproveDangerous; dirty = true; break;
-                case "4": permissions.Network = !permissions.Network; dirty = true; break;
-                case "5": permissions.Ssh = !permissions.Ssh; dirty = true; break;
-                case "6": permissions.Browser = !permissions.Browser; dirty = true; break;
-                case "7": permissions.Hardware = !permissions.Hardware; dirty = true; break;
-                case "8": permissions.AllowedTools = EditList("Allowed tools", permissions.AllowedTools); dirty = true; break;
-                case "9": permissions.DeniedTools = EditList("Denied tools", permissions.DeniedTools); dirty = true; break;
-                case "10": permissions.ConfirmTools = EditList("Confirm tools", permissions.ConfirmTools); dirty = true; break;
-                case "11": permissions.AllowedPaths = EditList("Allowed paths", permissions.AllowedPaths); dirty = true; break;
-                case "12": permissions.DeniedPaths = EditList("Denied paths", permissions.DeniedPaths); dirty = true; break;
-                case "13": permissions.AllowedSshHosts = EditList("Allowed SSH hosts", permissions.AllowedSshHosts); dirty = true; break;
-                case "14": permissions.DeniedCommandPatterns = EditList("Blocked command rules (regex)", permissions.DeniedCommandPatterns); dirty = true; break;
-                case "15":
+                case "4": permissions.AllowAdmin = !permissions.AllowAdmin; dirty = true; break;
+                case "5": permissions.Network = !permissions.Network; dirty = true; break;
+                case "6": permissions.Ssh = !permissions.Ssh; dirty = true; break;
+                case "7": permissions.Browser = !permissions.Browser; dirty = true; break;
+                case "8": permissions.Hardware = !permissions.Hardware; dirty = true; break;
+                case "9": permissions.AllowedTools = EditList("Allowed tools", permissions.AllowedTools); dirty = true; break;
+                case "10": permissions.DeniedTools = EditList("Denied tools", permissions.DeniedTools); dirty = true; break;
+                case "11": permissions.ConfirmTools = EditList("Confirm tools", permissions.ConfirmTools); dirty = true; break;
+                case "12": permissions.AllowedPaths = EditList("Allowed paths", permissions.AllowedPaths); dirty = true; break;
+                case "13": permissions.DeniedPaths = EditList("Denied paths", permissions.DeniedPaths); dirty = true; break;
+                case "14": permissions.AllowedSshHosts = EditList("Allowed SSH hosts", permissions.AllowedSshHosts); dirty = true; break;
+                case "15": permissions.DeniedCommandPatterns = EditList("Blocked command rules (regex)", permissions.DeniedCommandPatterns); dirty = true; break;
+                case "16":
                     ApplyProfile(ref permissions, ref dirty);
                     break;
-                case "16":
+                case "17":
                     ShowAudit(20);
                     Pause();
                     break;
-                case "17":
+                case "18":
                     Launch(permissions, ref dirty);
                     break;
-                case "18":
+                case "19":
                     Console.WriteLine(JsonSerializer.Serialize(permissions, PermissionsStore.JsonOptions));
                     Pause();
                     break;
@@ -207,27 +208,28 @@ public static class Program
         ConsoleUi.Row("1", "Read-only mode", ConsoleUi.OnOff(permissions.ReadOnly), ConsoleUi.OnOffColor(permissions.ReadOnly));
         ConsoleUi.Row("2", "Allow dangerous tools", ConsoleUi.OnOff(permissions.AllowDangerousTools), ConsoleUi.OnOffColor(permissions.AllowDangerousTools));
         ConsoleUi.Row("3", "Auto-approve dangerous", ConsoleUi.OnOff(permissions.AutoApproveDangerous), ConsoleUi.OnOffColor(permissions.AutoApproveDangerous));
-        ConsoleUi.Row("4", "Network access", ConsoleUi.OnOff(permissions.Network), ConsoleUi.OnOffColor(permissions.Network));
-        ConsoleUi.Row("5", "SSH tools", ConsoleUi.OnOff(permissions.Ssh), ConsoleUi.OnOffColor(permissions.Ssh));
-        ConsoleUi.Row("6", "Browser tools", ConsoleUi.OnOff(permissions.Browser), ConsoleUi.OnOffColor(permissions.Browser));
-        ConsoleUi.Row("7", "Hardware tools", ConsoleUi.OnOff(permissions.Hardware), ConsoleUi.OnOffColor(permissions.Hardware));
+        ConsoleUi.Row("4", "No Admin mode", ConsoleUi.OnOff(!permissions.AllowAdmin), ConsoleUi.OnOffColor(!permissions.AllowAdmin));
+        ConsoleUi.Row("5", "Network access", ConsoleUi.OnOff(permissions.Network), ConsoleUi.OnOffColor(permissions.Network));
+        ConsoleUi.Row("6", "SSH tools", ConsoleUi.OnOff(permissions.Ssh), ConsoleUi.OnOffColor(permissions.Ssh));
+        ConsoleUi.Row("7", "Browser tools", ConsoleUi.OnOff(permissions.Browser), ConsoleUi.OnOffColor(permissions.Browser));
+        ConsoleUi.Row("8", "Hardware tools", ConsoleUi.OnOff(permissions.Hardware), ConsoleUi.OnOffColor(permissions.Hardware));
 
         ConsoleUi.Section("Tool access");
-        ConsoleUi.Row("8", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
-        ConsoleUi.Row("9", "Denied tools", ShortList(permissions.DeniedTools));
-        ConsoleUi.Row("10", "Confirm tools", ShortList(permissions.ConfirmTools));
+        ConsoleUi.Row("9", "Allowed tools", ShortList(permissions.AllowedTools, "all"));
+        ConsoleUi.Row("10", "Denied tools", ShortList(permissions.DeniedTools));
+        ConsoleUi.Row("11", "Confirm tools", ShortList(permissions.ConfirmTools));
 
         ConsoleUi.Section("Paths & hosts");
-        ConsoleUi.Row("11", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
-        ConsoleUi.Row("12", "Denied paths", ShortList(permissions.DeniedPaths));
-        ConsoleUi.Row("13", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
-        ConsoleUi.Row("14", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
+        ConsoleUi.Row("12", "Allowed paths", ShortList(permissions.AllowedPaths, "any"));
+        ConsoleUi.Row("13", "Denied paths", ShortList(permissions.DeniedPaths));
+        ConsoleUi.Row("14", "Allowed SSH hosts", ShortList(permissions.AllowedSshHosts, "any"));
+        ConsoleUi.Row("15", "Blocked command rules", permissions.DeniedCommandPatterns.Count.ToString());
 
         ConsoleUi.Section("Actions");
-        ConsoleUi.Row("15", "Apply profile", $"current: {permissions.Profile}");
-        ConsoleUi.Row("16", "View audit log", $"{AuditReader.Count()} entries");
-        ConsoleUi.Row("17", "Launch CodeLoop", "");
-        ConsoleUi.Row("18", "Show effective JSON", "");
+        ConsoleUi.Row("16", "Apply profile", $"current: {permissions.Profile}");
+        ConsoleUi.Row("17", "View audit log", $"{AuditReader.Count()} entries");
+        ConsoleUi.Row("18", "Launch CodeLoop", "");
+        ConsoleUi.Row("19", "Show effective JSON", "");
 
         ConsoleUi.Section("Exit");
         ConsoleUi.Row("0", "Save & exit", "");
