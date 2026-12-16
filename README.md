@@ -121,6 +121,12 @@ The **Voice** section of the menu manages CodeLoop's voice options in its `confi
 - **23 Voice** - lists the available text-to-speech voices, saves your choice and plays an
   audio example with it.
 
+## Chats
+
+Menu item **30 (Chats → Manage chats)** lists the conversations saved by the CodeLoop desktop
+app and lets you rename or delete them. Chat files live in CodeLoop's config directory under
+`chats/`, so the desktop app picks up the changes the next time it starts.
+
 ## Development
 
 ```bash

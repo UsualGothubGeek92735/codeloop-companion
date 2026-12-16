@@ -93,6 +93,31 @@ var tests = new List<(string Name, Action Body)>
                 File.Delete(path);
         }
     }),
+    ("chat manager lists, renames and deletes", () =>
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "companion-chats-" + Guid.NewGuid().ToString("N"));
+        var previous = Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
+        Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", directory);
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "chats"));
+            File.WriteAllText(
+                Path.Combine(directory, "chats", "abc-123.json"),
+                """{"id":"abc-123","title":"Old","updatedAt":"2026-01-01T00:00:00Z","messages":[{"role":"user","text":"hi"}]}""");
+            var chats = ChatManager.List();
+            Assert(chats.Count == 1 && chats[0].Title == "Old", "chat listed");
+            Assert(ChatManager.Rename("abc-123", "New"), "rename succeeded");
+            Assert(ChatManager.List()[0].Title == "New", "title updated");
+            Assert(ChatManager.Delete("abc-123"), "delete succeeded");
+            Assert(ChatManager.List().Count == 0, "chat removed");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", previous);
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }),
 };
 
 var failed = 0;

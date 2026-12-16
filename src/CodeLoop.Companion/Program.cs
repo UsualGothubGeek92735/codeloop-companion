@@ -14,6 +14,7 @@ public static class Program
         "17", "18", "19", "20",
         "21", "22", "23",
         "24", "25", "26", "27", "28", "29",
+        "30",
         "0", "x",
     };
 
@@ -383,6 +384,38 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "30":
+                {
+                    var chats = ChatManager.List();
+                    if (chats.Count == 0)
+                    {
+                        Console.WriteLine("No saved chats yet.");
+                        Pause();
+                        break;
+                    }
+                    for (var index = 0; index < chats.Count; index++)
+                        Console.WriteLine($"{index + 1,2}. {chats[index].Title}  ({chats[index].MessageCount} messages)");
+                    Console.Write("chat number (blank cancels): ");
+                    if (!int.TryParse(Console.ReadLine(), out var number) || number < 1 || number > chats.Count)
+                        break;
+                    var chat = chats[number - 1];
+                    Console.Write("r) rename  d) delete  (blank cancels): ");
+                    var action = Console.ReadLine()?.Trim().ToLowerInvariant();
+                    if (action == "r")
+                    {
+                        Console.Write($"New title [{chat.Title}]: ");
+                        var title = Console.ReadLine()?.Trim();
+                        if (!string.IsNullOrEmpty(title) && ChatManager.Rename(chat.Id, title))
+                            Console.WriteLine("Renamed.");
+                    }
+                    else if (action == "d" && Confirm($"Delete \"{chat.Title}\"?"))
+                    {
+                        ChatManager.Delete(chat.Id);
+                        Console.WriteLine("Deleted.");
+                    }
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -458,6 +491,9 @@ public static class Program
         Row("28", "Review rounds", ReadConfigValue("maxReviewRounds") ?? "4");
         var autoApprove = ReadConfigBool("autoApprove", false);
         Row("29", "Auto-approve", ConsoleUi.OnOff(autoApprove), ConsoleUi.OnOffColor(autoApprove));
+
+        ConsoleUi.Section("Chats");
+        Row("30", "Manage chats", $"{ChatManager.List().Count} saved");
 
         ConsoleUi.Section("Exit");
         Row("0", "Save & exit", "");
