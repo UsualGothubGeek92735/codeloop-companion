@@ -8,7 +8,23 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compute next version
+        id: version
+        run: echo "version=$(bash scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -20,7 +36,7 @@ jobs:
         run: dotnet run --project tests/CodeLoop.Companion.Tests/CodeLoop.Companion.Tests.csproj -c Release
 
   build:
-    needs: test
+    needs: [test, prepare]
     strategy:
       fail-fast: false
       matrix:
@@ -48,6 +64,7 @@ jobs:
         run: >
           dotnet publish src/CodeLoop.Companion/CodeLoop.Companion.csproj
           -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:Version=${{ needs.prepare.outputs.version }}
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
@@ -80,7 +97,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    needs: build
+    needs: [build, prepare]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -97,7 +114,7 @@ jobs:
         run: git archive --format=tar.gz -o codeloop-companion-source.tar.gz HEAD
 
       - name: Generate release notes
-        run: bash scripts/release-notes.sh "${{ github.run_number }}" > release-notes.md
+        run: bash scripts/release-notes.sh "${{ needs.prepare.outputs.version }}" > release-notes.md
 
       - name: Show release files
         run: ls -lh artifacts codeloop-companion-source.tar.gz
@@ -105,8 +122,8 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ github.run_number }}
-          name: CodeLoop Companion build ${{ github.run_number }}
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: CodeLoop Companion v${{ needs.prepare.outputs.version }}
           body_path: release-notes.md
           make_latest: true
           files: |

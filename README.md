@@ -142,6 +142,12 @@ Configuration lives in:
 - Linux/macOS: `~/.config/codeloop/`
 - Windows: `%APPDATA%\codeloop\`
 
+## Versioning
+
+Releases are tagged with semantic versions (`v1.0.0`). The `VERSION` file is the base: edit
+it to bump the minor or major version (`1.1.0`, `2.0.0`); otherwise each push releases the next
+unused patch (`1.0.1`, `1.0.2`, ...).
+
 ## Releases
 
 Every push to `main` runs the tests, publishes single-file self-contained executables for
