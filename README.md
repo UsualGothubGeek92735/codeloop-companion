@@ -121,6 +121,12 @@ The **Voice** section of the menu manages CodeLoop's voice options in its `confi
 - **23 Voice** - lists the available text-to-speech voices, saves your choice and plays an
   audio example with it.
 
+## Appearance
+
+Menu item **31 (Appearance → Liquid glass)** turns the glass effect on or off. It is saved as
+`liquidGlass` in CodeLoop's `config.json`; the desktop app and web UI honor it the next time
+they start.
+
 ## Chats
 
 Menu item **30 (Chats → Manage chats)** lists the conversations saved by the CodeLoop desktop

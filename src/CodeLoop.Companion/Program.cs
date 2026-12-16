@@ -14,7 +14,7 @@ public static class Program
         "17", "18", "19", "20",
         "21", "22", "23",
         "24", "25", "26", "27", "28", "29",
-        "30",
+        "30", "31",
         "0", "x",
     };
 
@@ -386,8 +386,7 @@ public static class Program
                 }
                 case "30":
                 {
-                    var chats = ChatManager.List();
-                    if (chats.Count == 0)
+                    var chats = ChatManager.List();                    if (chats.Count == 0)
                     {
                         Console.WriteLine("No saved chats yet.");
                         Pause();
@@ -413,6 +412,14 @@ public static class Program
                         ChatManager.Delete(chat.Id);
                         Console.WriteLine("Deleted.");
                     }
+                    Pause();
+                    break;
+                }
+                case "31":
+                {
+                    var enabled = ReadConfigBool("liquidGlass", true);
+                    SetConfigBool("liquidGlass", !enabled);
+                    Console.WriteLine($"Liquid glass {(!enabled ? "enabled" : "disabled")}.");
                     Pause();
                     break;
                 }
@@ -494,6 +501,10 @@ public static class Program
 
         ConsoleUi.Section("Chats");
         Row("30", "Manage chats", $"{ChatManager.List().Count} saved");
+
+        ConsoleUi.Section("Appearance");
+        var liquidGlass = ReadConfigBool("liquidGlass", true);
+        Row("31", "Liquid glass", ConsoleUi.OnOff(liquidGlass), ConsoleUi.OnOffColor(liquidGlass));
 
         ConsoleUi.Section("Exit");
         Row("0", "Save & exit", "");
