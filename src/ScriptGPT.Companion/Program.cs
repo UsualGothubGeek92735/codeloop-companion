@@ -15,6 +15,7 @@ public static class Program
         "21", "22", "23",
         "24", "25", "26", "27", "28", "29",
         "30", "31",
+        "32", "33", "34",
         "0", "x",
     };
 
@@ -423,6 +424,46 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "32":
+                {
+                    var current = ReadConfigValue("userName") ?? "there";
+                    Console.Write($"What should ScriptGPT call you? [{current}]: ");
+                    var entered = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(entered))
+                    {
+                        SetConfigValue("userName", entered);
+                        Console.WriteLine($"Name saved: {entered}");
+                    }
+                    Pause();
+                    break;
+                }
+                case "33":
+                {
+                    var scriptgpt = FindOnPath("scriptgpt");
+                    if (scriptgpt is null)
+                    {
+                        Console.WriteLine("ScriptGPT was not found.");
+                    }
+                    else
+                    {
+                        var result = Exec.Capture(scriptgpt, new[] { "ssh-status" }, timeoutMs: 30_000);
+                        Console.WriteLine(result.Stdout.Trim());
+                        if (result.Stderr.Trim().Length > 0)
+                            Console.WriteLine(result.Stderr.Trim());
+                    }
+                    Pause();
+                    break;
+                }
+                case "34":
+                {
+                    var scriptgpt = FindOnPath("scriptgpt");
+                    if (scriptgpt is null)
+                        Console.WriteLine("ScriptGPT was not found.");
+                    else
+                        Exec.Interactive(scriptgpt, new[] { "ssh-setup" });
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -505,6 +546,13 @@ public static class Program
         ConsoleUi.Section("Appearance");
         var liquidGlass = ReadConfigBool("liquidGlass", true);
         Row("31", "Liquid glass", ConsoleUi.OnOff(liquidGlass), ConsoleUi.OnOffColor(liquidGlass));
+
+        ConsoleUi.Section("Personalization");
+        Row("32", "Your name", ReadConfigValue("userName") ?? "there");
+
+        ConsoleUi.Section("System");
+        Row("33", "SSH status", "");
+        Row("34", "SSH setup", "");
 
         ConsoleUi.Section("Exit");
         Row("0", "Save & exit", "");

@@ -127,6 +127,12 @@ Menu item **31 (Appearance → Liquid glass)** turns the glass effect on or off.
 `liquidGlass` in ScriptGPT's `config.json`; the desktop app and web UI honor it the next time
 they start.
 
+## Personalization and system
+
+- **32 Your name** - what ScriptGPT calls you (greetings and prompts). Saved as `userName`.
+- **33 SSH status** - client, key, agent and server status.
+- **34 SSH setup** - runs the SSH key/config/agent/server setup.
+
 ## Chats
 
 Menu item **30 (Chats → Manage chats)** lists the conversations saved by the ScriptGPT desktop
