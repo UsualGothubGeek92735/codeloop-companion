@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public static class Exec
 {

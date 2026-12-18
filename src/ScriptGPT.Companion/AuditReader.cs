@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public sealed record AuditEntry(
     string Timestamp,

@@ -33,7 +33,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Run tests
-        run: dotnet run --project tests/CodeLoop.Companion.Tests/CodeLoop.Companion.Tests.csproj -c Release
+        run: dotnet run --project tests/ScriptGPT.Companion.Tests/ScriptGPT.Companion.Tests.csproj -c Release
 
   build:
     needs: [test, prepare]
@@ -43,16 +43,16 @@ jobs:
         include:
           - os: ubuntu-latest
             rid: linux-x64
-            asset: codeloop-companion-linux-x86_64
+            asset: scriptgpt-companion-linux-x86_64
           - os: ubuntu-latest
             rid: linux-arm64
-            asset: codeloop-companion-linux-arm64
+            asset: scriptgpt-companion-linux-arm64
           - os: macos-latest
             rid: osx-arm64
-            asset: codeloop-companion-macos-arm64
+            asset: scriptgpt-companion-macos-arm64
           - os: windows-latest
             rid: win-x64
-            asset: codeloop-companion-windows-x86_64
+            asset: scriptgpt-companion-windows-x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -62,7 +62,7 @@ jobs:
 
       - name: Publish single-file executable
         run: >
-          dotnet publish src/CodeLoop.Companion/CodeLoop.Companion.csproj
+          dotnet publish src/ScriptGPT.Companion/ScriptGPT.Companion.csproj
           -c Release -r ${{ matrix.rid }} --self-contained true
           -p:Version=${{ needs.prepare.outputs.version }}
           -p:PublishSingleFile=true
@@ -74,16 +74,16 @@ jobs:
       - name: Collect executable and archive (Unix)
         if: runner.os != 'Windows'
         run: |
-          cp publish/codeloop-companion "${{ matrix.asset }}"
+          cp publish/scriptgpt-companion "${{ matrix.asset }}"
           chmod +x "${{ matrix.asset }}"
-          tar -czf "${{ matrix.asset }}.tar.gz" -C publish codeloop-companion
+          tar -czf "${{ matrix.asset }}.tar.gz" -C publish scriptgpt-companion
 
       - name: Collect executable and archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Copy-Item publish/codeloop-companion.exe "${{ matrix.asset }}.exe"
-          Compress-Archive -Path publish/codeloop-companion.exe -DestinationPath "${{ matrix.asset }}.zip"
+          Copy-Item publish/scriptgpt-companion.exe "${{ matrix.asset }}.exe"
+          Compress-Archive -Path publish/scriptgpt-companion.exe -DestinationPath "${{ matrix.asset }}.zip"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -111,21 +111,21 @@ jobs:
           merge-multiple: true
 
       - name: Create source archive
-        run: git archive --format=tar.gz -o codeloop-companion-source.tar.gz HEAD
+        run: git archive --format=tar.gz -o scriptgpt-companion-source.tar.gz HEAD
 
       - name: Generate release notes
         run: bash scripts/release-notes.sh "${{ needs.prepare.outputs.version }}" > release-notes.md
 
       - name: Show release files
-        run: ls -lh artifacts codeloop-companion-source.tar.gz
+        run: ls -lh artifacts scriptgpt-companion-source.tar.gz
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
-          name: CodeLoop Companion v${{ needs.prepare.outputs.version }}
+          name: ScriptGPT Companion v${{ needs.prepare.outputs.version }}
           body_path: release-notes.md
           make_latest: true
           files: |
             artifacts/*
-            codeloop-companion-source.tar.gz
+            scriptgpt-companion-source.tar.gz

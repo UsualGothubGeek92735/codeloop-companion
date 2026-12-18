@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public sealed class Permissions
 {
@@ -84,16 +84,38 @@ public static class PermissionsStore
     {
         get
         {
-            var overridden = Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
+            var overridden = Environment.GetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR")
+                             ?? Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
             if (!string.IsNullOrWhiteSpace(overridden))
                 return Path.GetFullPath(overridden);
+
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string current;
+            string legacy;
             if (OperatingSystem.IsWindows())
-                return Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "codeloop");
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                ".config", "codeloop");
+            {
+                var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                current = Path.Combine(appData, "scriptgpt");
+                legacy = Path.Combine(appData, "codeloop");
+            }
+            else
+            {
+                current = Path.Combine(home, ".config", "scriptgpt");
+                legacy = Path.Combine(home, ".config", "codeloop");
+            }
+
+            if (!Directory.Exists(current) && Directory.Exists(legacy))
+            {
+                try
+                {
+                    Directory.Move(legacy, current);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    return legacy;
+                }
+            }
+            return current;
         }
     }
 

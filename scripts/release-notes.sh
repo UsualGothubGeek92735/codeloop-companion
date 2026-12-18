@@ -4,7 +4,7 @@ set -euo pipefail
 
 run_number="${1:-0.1.0}"
 tag="v${run_number}"
-repo_url="https://github.com/UsualGothubGeek92735/codeloop-companion"
+repo_url="https://github.com/UsualGothubGeek92735/scriptgpt-companion"
 
 previous_tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
 if [ -n "${previous_tag}" ]; then
@@ -24,9 +24,9 @@ if [ -z "${notes}" ]; then
 fi
 
 cat <<EOF
-## CodeLoop Companion ${tag}
+## ScriptGPT Companion ${tag}
 
-The permission and capability manager for [CodeLoop](https://github.com/UsualGothubGeek92735/codeloop).
+The permission and capability manager for [ScriptGPT](https://github.com/UsualGothubGeek92735/scriptgpt).
 
 ### What's new
 
@@ -36,11 +36,11 @@ ${notes}
 
 | Platform | Executable | Archive |
 |---|---|---|
-| Linux x86_64 | \`codeloop-companion-linux-x86_64\` | \`codeloop-companion-linux-x86_64.tar.gz\` |
-| Linux arm64 | \`codeloop-companion-linux-arm64\` | \`codeloop-companion-linux-arm64.tar.gz\` |
-| macOS arm64 | \`codeloop-companion-macos-arm64\` | \`codeloop-companion-macos-arm64.tar.gz\` |
-| Windows x86_64 | \`codeloop-companion-windows-x86_64.exe\` | \`codeloop-companion-windows-x86_64.zip\` |
-| Source code | | \`codeloop-companion-source.tar.gz\` |
+| Linux x86_64 | \`scriptgpt-companion-linux-x86_64\` | \`scriptgpt-companion-linux-x86_64.tar.gz\` |
+| Linux arm64 | \`scriptgpt-companion-linux-arm64\` | \`scriptgpt-companion-linux-arm64.tar.gz\` |
+| macOS arm64 | \`scriptgpt-companion-macos-arm64\` | \`scriptgpt-companion-macos-arm64.tar.gz\` |
+| Windows x86_64 | \`scriptgpt-companion-windows-x86_64.exe\` | \`scriptgpt-companion-windows-x86_64.zip\` |
+| Source code | | \`scriptgpt-companion-source.tar.gz\` |
 
 Each archive contains a single self-contained executable - no separate \`.dll\` files and no
 .NET install required. On macOS/Linux prefer the archive (it preserves the executable bit)
@@ -49,9 +49,9 @@ or run \`chmod +x\` on the bare executable after downloading.
 ### Usage
 
 \`\`\`bash
-codeloop-companion               # interactive permission manager
-codeloop-companion --profile safe
-codeloop-companion --audit 50
+scriptgpt-companion               # interactive permission manager
+scriptgpt-companion --profile safe
+scriptgpt-companion --audit 50
 \`\`\`
 
 ${compare:+Full diff: ${compare}}

@@ -5,8 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>codeloop-companion</AssemblyName>
-    <RootNamespace>CodeLoop.Companion</RootNamespace>
+    <AssemblyName>scriptgpt-companion</AssemblyName>
+    <RootNamespace>ScriptGPT.Companion</RootNamespace>
     <Version Condition="'$(Version)' == '' and Exists('$(MSBuildProjectDirectory)/../../VERSION')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../VERSION').Trim())</Version>
     <Version Condition="'$(Version)' == ''">0.1.0</Version>
   </PropertyGroup>

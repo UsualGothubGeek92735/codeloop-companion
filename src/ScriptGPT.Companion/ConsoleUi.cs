@@ -1,4 +1,4 @@
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public static class ConsoleUi
 {
@@ -6,7 +6,7 @@ public static class ConsoleUi
         !Console.IsOutputRedirected && Environment.GetEnvironmentVariable("NO_COLOR") is null;
 
     public static bool Unicode { get; } =
-        Environment.GetEnvironmentVariable("CODELOOP_ASCII") != "1" &&
+        Environment.GetEnvironmentVariable("SCRIPTGPT_ASCII") != "1" &&
         (!OperatingSystem.IsWindows() || Console.OutputEncoding.CodePage == 65001);
 
     public static string Glyph(string unicode, string ascii) => Unicode ? unicode : ascii;

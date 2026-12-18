@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public sealed record ChatSummary(string Id, string Title, string UpdatedAt, int MessageCount);
 
-/// <summary>Reads and edits the chat history saved by the CodeLoop desktop app.</summary>
+/// <summary>Reads and edits the chat history saved by the ScriptGPT desktop app.</summary>
 public static class ChatManager
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };

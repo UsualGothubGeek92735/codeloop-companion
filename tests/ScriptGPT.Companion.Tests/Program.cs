@@ -1,5 +1,5 @@
 using System.Text.Json;
-using CodeLoop.Companion;
+using ScriptGPT.Companion;
 
 var tests = new List<(string Name, Action Body)>
 {
@@ -51,8 +51,8 @@ var tests = new List<(string Name, Action Body)>
     ("permissions round-trip through disk", () =>
     {
         var directory = Path.Combine(Path.GetTempPath(), "companion-test-" + Guid.NewGuid().ToString("N"));
-        var previous = Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
-        Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", directory);
+        var previous = Environment.GetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR");
+        Environment.SetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR", directory);
         try
         {
             var permissions = PermissionsStore.Preset("safe");
@@ -66,7 +66,7 @@ var tests = new List<(string Name, Action Body)>
         }
         finally
         {
-            Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", previous);
+            Environment.SetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR", previous);
             if (Directory.Exists(directory))
                 Directory.Delete(directory, recursive: true);
         }
@@ -96,8 +96,8 @@ var tests = new List<(string Name, Action Body)>
     ("chat manager lists, renames and deletes", () =>
     {
         var directory = Path.Combine(Path.GetTempPath(), "companion-chats-" + Guid.NewGuid().ToString("N"));
-        var previous = Environment.GetEnvironmentVariable("CODELOOP_CONFIG_DIR");
-        Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", directory);
+        var previous = Environment.GetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR");
+        Environment.SetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR", directory);
         try
         {
             Directory.CreateDirectory(Path.Combine(directory, "chats"));
@@ -113,7 +113,7 @@ var tests = new List<(string Name, Action Body)>
         }
         finally
         {
-            Environment.SetEnvironmentVariable("CODELOOP_CONFIG_DIR", previous);
+            Environment.SetEnvironmentVariable("SCRIPTGPT_CONFIG_DIR", previous);
             if (Directory.Exists(directory))
                 Directory.Delete(directory, recursive: true);
         }

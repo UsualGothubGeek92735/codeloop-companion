@@ -1,12 +1,12 @@
-# CodeLoop Companion
+# ScriptGPT Companion
 
 A small cross-platform app that manages the permissions and capabilities of
-[CodeLoop](https://github.com/UsualGothubGeek92735/codeloop), the local AI coding agent.
+[ScriptGPT](https://github.com/UsualGothubGeek92735/scriptgpt), the local AI coding agent.
 
-CodeLoop can run shell commands, edit files, use SSH, drive a browser and talk to hardware.
+ScriptGPT can run shell commands, edit files, use SSH, drive a browser and talk to hardware.
 The companion decides what it is allowed to do: which tools are enabled, which actions need
 confirmation, which folders and SSH hosts are off-limits, and whether the agent runs in
-read-only mode. It also lets you browse CodeLoop's audit log and launch the agent.
+read-only mode. It also lets you browse ScriptGPT's audit log and launch the agent.
 
 Written in C# with no external dependencies.
 
@@ -16,27 +16,27 @@ Download the archive for your platform from the **Releases** section:
 
 | Platform | Asset |
 |---|---|
-| Windows x86_64 | `codeloop-companion-windows-x86_64.exe` or `.zip` |
-| Linux x86_64 | `codeloop-companion-linux-x86_64` or `.tar.gz` |
-| Linux arm64 | `codeloop-companion-linux-arm64` or `.tar.gz` |
-| macOS arm64 | `codeloop-companion-macos-arm64` or `.tar.gz` |
-| Source code | `codeloop-companion-source.tar.gz` |
+| Windows x86_64 | `scriptgpt-companion-windows-x86_64.exe` or `.zip` |
+| Linux x86_64 | `scriptgpt-companion-linux-x86_64` or `.tar.gz` |
+| Linux arm64 | `scriptgpt-companion-linux-arm64` or `.tar.gz` |
+| macOS arm64 | `scriptgpt-companion-macos-arm64` or `.tar.gz` |
+| Source code | `scriptgpt-companion-source.tar.gz` |
 
 Each archive holds a single self-contained executable - no loose `.dll` files and no .NET
 install needed. On macOS/Linux use the archive (it keeps the executable bit) or `chmod +x`
 the downloaded binary.
 
-Extract and run `codeloop-companion` (`codeloop-companion.exe` on Windows).
+Extract and run `scriptgpt-companion` (`scriptgpt-companion.exe` on Windows).
 
-CodeLoop itself is installed separately from
-[the CodeLoop repository](https://github.com/UsualGothubGeek92735/codeloop).
+ScriptGPT itself is installed separately from
+[the ScriptGPT repository](https://github.com/UsualGothubGeek92735/scriptgpt).
 
 ## Interactive manager
 
 Run without arguments:
 
 ```bash
-codeloop-companion
+scriptgpt-companion
 ```
 
 ```
@@ -55,20 +55,20 @@ Navigate with **↑/↓ (or a/d)**, press **Enter** to select an option, **s** t
 
 Permission changes are held in memory until you save. Changes in the Voice and **AI settings**
 sections (model, Ollama URL, temperature, max steps, review rounds, auto-approve, wake word,
-voice, voice chat) are written to CodeLoop's `config.json` immediately.
+voice, voice chat) are written to ScriptGPT's `config.json` immediately.
 
 ## Command line
 
 ```bash
-codeloop-companion --show                   # print effective permissions
-codeloop-companion --path                   # where permissions.json lives
-codeloop-companion --profile safe           # apply a profile and save
-codeloop-companion --reset                  # back to the standard profile
-codeloop-companion --audit 50                # last 50 CodeLoop tool calls
-codeloop-companion --set network=false
-codeloop-companion --set allowedSshHosts=myserver,*.example.com
-codeloop-companion --set deniedPaths="~/.ssh,~/secrets"
-codeloop-companion --set confirmTools=run_shell,ssh_exec
+scriptgpt-companion --show                   # print effective permissions
+scriptgpt-companion --path                   # where permissions.json lives
+scriptgpt-companion --profile safe           # apply a profile and save
+scriptgpt-companion --reset                  # back to the standard profile
+scriptgpt-companion --audit 50                # last 50 ScriptGPT tool calls
+scriptgpt-companion --set network=false
+scriptgpt-companion --set allowedSshHosts=myserver,*.example.com
+scriptgpt-companion --set deniedPaths="~/.ssh,~/secrets"
+scriptgpt-companion --set confirmTools=run_shell,ssh_exec
 ```
 
 Multiple `--set` flags can be combined. Lists are comma separated; an empty value clears the
@@ -104,19 +104,19 @@ list. Booleans accept `true/false`, `on/off`, `yes/no` and `1/0`.
 | `allowedSshHosts` | If non-empty, SSH is limited to these hosts (`*.example.com` works) |
 | `deniedCommandPatterns` | Regexes that block shell/SSH commands |
 
-CodeLoop reads the same file, so changes apply the next time it runs.
+ScriptGPT reads the same file, so changes apply the next time it runs.
 
 ## Audit log
 
-CodeLoop records every tool call (allowed, confirmed, denied or declined) in
+ScriptGPT records every tool call (allowed, confirmed, denied or declined) in
 `audit.jsonl` next to the permissions file. The companion's **View audit log** option and the
 `--audit` flag show the latest entries.
 
 ## Voice settings
 
-The **Voice** section of the menu manages CodeLoop's voice options in its `config.json`:
+The **Voice** section of the menu manages ScriptGPT's voice options in its `config.json`:
 
-- **21 Wake word** - the name CodeLoop listens for during voice chat.
+- **21 Wake word** - the name ScriptGPT listens for during voice chat.
 - **22 Voice chat** - turns voice chat off or back on.
 - **23 Voice** - lists the available text-to-speech voices, saves your choice and plays an
   audio example with it.
@@ -124,20 +124,20 @@ The **Voice** section of the menu manages CodeLoop's voice options in its `confi
 ## Appearance
 
 Menu item **31 (Appearance → Liquid glass)** turns the glass effect on or off. It is saved as
-`liquidGlass` in CodeLoop's `config.json`; the desktop app and web UI honor it the next time
+`liquidGlass` in ScriptGPT's `config.json`; the desktop app and web UI honor it the next time
 they start.
 
 ## Chats
 
-Menu item **30 (Chats → Manage chats)** lists the conversations saved by the CodeLoop desktop
-app and lets you rename or delete them. Chat files live in CodeLoop's config directory under
+Menu item **30 (Chats → Manage chats)** lists the conversations saved by the ScriptGPT desktop
+app and lets you rename or delete them. Chat files live in ScriptGPT's config directory under
 `chats/`, so the desktop app picks up the changes the next time it starts.
 
 ## Development
 
 ```bash
-dotnet run --project tests/CodeLoop.Companion.Tests/CodeLoop.Companion.Tests.csproj
-dotnet run --project src/CodeLoop.Companion/CodeLoop.Companion.csproj
+dotnet run --project tests/ScriptGPT.Companion.Tests/ScriptGPT.Companion.Tests.csproj
+dotnet run --project src/ScriptGPT.Companion/ScriptGPT.Companion.csproj
 ```
 
 Helper scripts:
@@ -151,8 +151,8 @@ Helper scripts:
 
 Configuration lives in:
 
-- Linux/macOS: `~/.config/codeloop/`
-- Windows: `%APPDATA%\codeloop\`
+- Linux/macOS: `~/.config/scriptgpt/`
+- Windows: `%APPDATA%\scriptgpt\`
 
 ## Versioning
 

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Remove the local CodeLoop Companion installation (settings are kept).
+# Remove the local ScriptGPT Companion installation (settings are kept).
 set -euo pipefail
 
-INSTALL_DIR="${CODELOOP_COMPANION_INSTALL_DIR:-$HOME/.local/lib/codeloop-companion}"
+INSTALL_DIR="${SCRIPTGPT_COMPANION_INSTALL_DIR:-$HOME/.local/lib/scriptgpt-companion}"
 
 rm -f \
-  "$HOME/.local/bin/codeloop-companion" \
-  "$HOME/.local/share/applications/codeloop-companion.desktop" \
-  "$HOME/Desktop/codeloop-companion.desktop" \
-  "$HOME/.local/share/icons/hicolor/scalable/apps/codeloop-companion.svg"
+  "$HOME/.local/bin/scriptgpt-companion" \
+  "$HOME/.local/share/applications/scriptgpt-companion.desktop" \
+  "$HOME/Desktop/scriptgpt-companion.desktop" \
+  "$HOME/.local/share/icons/hicolor/scalable/apps/scriptgpt-companion.svg"
 rm -rf "$INSTALL_DIR"
 
 if [ "${1:-}" = "purge" ] || [ "${1:-}" = "--purge" ]; then
-  rm -rf "$HOME/.config/codeloop"
-  echo "Removed CodeLoop Companion and the shared CodeLoop settings."
+  rm -rf "$HOME/.config/scriptgpt"
+  echo "Removed ScriptGPT Companion and the shared ScriptGPT settings."
 else
-  echo "Removed CodeLoop Companion. Shared settings in ~/.config/codeloop were kept."
+  echo "Removed ScriptGPT Companion. Shared settings in ~/.config/scriptgpt were kept."
 fi

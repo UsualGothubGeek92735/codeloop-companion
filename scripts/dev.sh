@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the CodeLoop Companion from source.
+# Run the ScriptGPT Companion from source.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,4 +15,4 @@ if [ -z "$DOTNET" ]; then
   fi
 fi
 
-exec "$DOTNET" run --project src/CodeLoop.Companion/CodeLoop.Companion.csproj -- "$@"
+exec "$DOTNET" run --project src/ScriptGPT.Companion/ScriptGPT.Companion.csproj -- "$@"

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace CodeLoop.Companion;
+namespace ScriptGPT.Companion;
 
 public static class Program
 {
@@ -32,7 +32,7 @@ public static class Program
         }
         try
         {
-            Console.Title = "CodeLoop Companion";
+            Console.Title = "ScriptGPT Companion";
         }
         catch (Exception)
         {
@@ -239,7 +239,7 @@ public static class Program
                     break;
                 case "21":
                 {
-                    var current = ReadConfigValue("wakeWord") ?? "CodeLoop";
+                    var current = ReadConfigValue("wakeWord") ?? "ScriptGPT";
                     Console.Write($"New wake word [{current}]: ");
                     var entered = Console.ReadLine()?.Trim();
                     if (!string.IsNullOrEmpty(entered))
@@ -260,17 +260,17 @@ public static class Program
                 }
                 case "23":
                 {                    var currentVoice = ReadConfigValue("voiceName") ?? "";
-                    var codeloop = FindOnPath("codeloop");
-                    if (codeloop is not null)
+                    var scriptgpt = FindOnPath("scriptgpt");
+                    if (scriptgpt is not null)
                     {
-                        var list = Exec.Capture(codeloop, new[] { "voices" }, timeoutMs: 20_000);
+                        var list = Exec.Capture(scriptgpt, new[] { "voices" }, timeoutMs: 20_000);
                         Console.WriteLine(list.Stdout.Trim());
                         if (list.Stderr.Trim().Length > 0)
                             Console.WriteLine(list.Stderr.Trim());
                     }
                     else
                     {
-                        Console.WriteLine("codeloop was not found; you can still save a voice name for later.");
+                        Console.WriteLine("scriptgpt was not found; you can still save a voice name for later.");
                     }
 
                     Console.Write($"Voice name [{(currentVoice.Length > 0 ? currentVoice : "default")}]: ");
@@ -281,16 +281,16 @@ public static class Program
                         Console.WriteLine($"Voice saved: {entered}");
                     }
 
-                    if (codeloop is not null)
+                    if (scriptgpt is not null)
                     {
                         Console.WriteLine("Playing an example...");
-                        var preview = Exec.Interactive(codeloop, new[]
+                        var preview = Exec.Interactive(scriptgpt, new[]
                         {
                             "voice-preview",
-                            "Hi, I'm CodeLoop. This is how my voice sounds.",
+                            "Hi, I'm ScriptGPT. This is how my voice sounds.",
                         });
                         if (preview != 0)
-                            Console.WriteLine("Preview failed - is a text-to-speech engine installed? Run `codeloop voice-setup`.");
+                            Console.WriteLine("Preview failed - is a text-to-speech engine installed? Run `scriptgpt voice-setup`.");
                     }
                     Pause();
                     break;
@@ -439,9 +439,9 @@ public static class Program
         bool dirty)
     {
         var saved = File.Exists(PermissionsStore.PermissionsPath) ? "" : "  (defaults, not saved yet)";
-        ConsoleUi.Box("CodeLoop Companion", new[]
+        ConsoleUi.Box("ScriptGPT Companion", new[]
         {
-            "Manage what the CodeLoop AI is allowed to do.",
+            "Manage what the ScriptGPT AI is allowed to do.",
             "",
             $"permissions  {PrettyPath(PermissionsStore.PermissionsPath)}{saved}",
             $"model        {model}",
@@ -480,11 +480,11 @@ public static class Program
         ConsoleUi.Section("Actions");
         Row("17", "Apply profile", $"current: {permissions.Profile}");
         Row("18", "View audit log", $"{AuditReader.Count()} entries");
-        Row("19", "Launch CodeLoop", "");
+        Row("19", "Launch ScriptGPT", "");
         Row("20", "Show effective JSON", "");
 
         ConsoleUi.Section("Voice");
-        Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "CodeLoop");
+        Row("21", "Wake word", ReadConfigValue("wakeWord") ?? "ScriptGPT");
         var voiceEnabled = ReadConfigBool("voiceEnabled", true);
         Row("22", "Voice chat", ConsoleUi.OnOff(voiceEnabled), ConsoleUi.OnOffColor(voiceEnabled));
         var voiceName = ReadConfigValue("voiceName") ?? "";
@@ -540,10 +540,10 @@ public static class Program
             dirty = false;
         }
 
-        var executable = FindOnPath("codeloop");
+        var executable = FindOnPath("scriptgpt");
         if (executable is null)
         {
-            Console.WriteLine("codeloop was not found on PATH. Install it from the CodeLoop repository first.");
+            Console.WriteLine("scriptgpt was not found on PATH. Install it from the ScriptGPT repository first.");
             Pause();
             return;
         }
@@ -560,7 +560,7 @@ public static class Program
         var entries = AuditReader.Tail(count);
         if (entries.Count == 0)
         {
-            Console.WriteLine("No audit entries yet. Run CodeLoop first.");
+            Console.WriteLine("No audit entries yet. Run ScriptGPT first.");
             return;
         }
         Console.WriteLine($"Last {entries.Count} audit entries from {PermissionsStore.AuditPath}:");
@@ -711,14 +711,14 @@ public static class Program
                 return candidate + ".exe";
         }
 
-        if (name == "codeloop")
+        if (name == "scriptgpt")
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var fallback = OperatingSystem.IsWindows()
                 ? Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "CodeLoop", "bin", "codeloop.cmd")
-                : Path.Combine(home, ".local", "bin", "codeloop");
+                    "ScriptGPT", "bin", "scriptgpt.cmd")
+                : Path.Combine(home, ".local", "bin", "scriptgpt");
             if (File.Exists(fallback))
                 return fallback;
         }
@@ -748,23 +748,23 @@ public static class Program
     private static void PrintHelp()
     {
         Console.WriteLine("""
-CodeLoop Companion - manage CodeLoop's permissions and capabilities.
+ScriptGPT Companion - manage ScriptGPT's permissions and capabilities.
 
 Usage:
-  codeloop-companion                     interactive permission manager
-  codeloop-companion --show              print the effective permissions JSON
-  codeloop-companion --path              print the permissions file path
-  codeloop-companion --profile <name>     apply a profile and save (readonly, safe, standard, full)
-  codeloop-companion --set key=value      change one setting and save (repeatable)
-  codeloop-companion --reset             reset to the standard profile and save
-  codeloop-companion --audit [count]      show recent CodeLoop tool calls
-  codeloop-companion --help              show this help
+  scriptgpt-companion                     interactive permission manager
+  scriptgpt-companion --show              print the effective permissions JSON
+  scriptgpt-companion --path              print the permissions file path
+  scriptgpt-companion --profile <name>     apply a profile and save (readonly, safe, standard, full)
+  scriptgpt-companion --set key=value      change one setting and save (repeatable)
+  scriptgpt-companion --reset             reset to the standard profile and save
+  scriptgpt-companion --audit [count]      show recent ScriptGPT tool calls
+  scriptgpt-companion --help              show this help
 
 Examples:
-  codeloop-companion --profile safe
-  codeloop-companion --set network=false --set allowedSshHosts=myserver,*.example.com
-  codeloop-companion --set deniedPaths="~/.ssh,~/secrets"
-  codeloop-companion --audit 50
+  scriptgpt-companion --profile safe
+  scriptgpt-companion --set network=false --set allowedSshHosts=myserver,*.example.com
+  scriptgpt-companion --set deniedPaths="~/.ssh,~/secrets"
+  scriptgpt-companion --audit 50
 """);
     }
 
