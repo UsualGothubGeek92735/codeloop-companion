@@ -70,7 +70,7 @@ public static class Updater
                 $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture}).");
         }
 
-        progress?.Invoke($"Downloading ScriptGPT Companion {tag}...");
+        progress?.Invoke($"Downloading ScriptGPT Companion {tag} (current {current.ToString(3)})...");
         string downloaded;
         try
         {

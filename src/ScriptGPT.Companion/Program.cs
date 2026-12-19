@@ -90,6 +90,9 @@ public static partial class Program
                 case "--update":
                     options.Update = true;
                     break;
+                case "--version":
+                    options.ShowVersion = true;
+                    break;
                 case "--help":
                 case "-h":
                     PrintHelp();
@@ -97,6 +100,12 @@ public static partial class Program
                 default:
                     throw new ArgumentException($"unknown option: {args[i]}");
             }
+        }
+
+        if (options.ShowVersion)
+        {
+            Console.WriteLine($"scriptgpt-companion {Updater.CurrentVersion().ToString(3)}");
+            return 0;
         }
 
         if (options.ShowPath)
@@ -897,6 +906,7 @@ Usage:
   scriptgpt-companion --gui               force the graphical app
   scriptgpt-companion --cli               force the terminal menu
   scriptgpt-companion --update            install the latest companion release
+  scriptgpt-companion --version           print the companion version
   scriptgpt-companion --show              print the effective permissions JSON
   scriptgpt-companion --path              print the permissions file path
   scriptgpt-companion --profile <name>     apply a profile and save (readonly, safe, standard, full)
@@ -924,5 +934,6 @@ Examples:
         public bool ForceGui { get; set; }
         public bool ForceCli { get; set; }
         public bool Update { get; set; }
+        public bool ShowVersion { get; set; }
     }
 }

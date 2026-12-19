@@ -126,7 +126,7 @@ public static partial class Program
         AddGuiClass(header, "header");
         gtk_box_pack_start(root, header, false, false, 0);
         gtk_box_pack_start(header, GuiLabel("<span size=\"large\" weight=\"bold\">◆ ScriptGPT Companion</span>", "brand"), false, false, 0);
-        gtk_box_pack_start(header, GuiLabel("Permissions, settings and system", "sub"), false, false, 0);
+        gtk_box_pack_start(header, GuiLabel($"Permissions, settings and system · v{Updater.CurrentVersion().ToString(3)}", "sub"), false, false, 0);
         _guiStatus = GuiLabel("Ready", "status");
         gtk_box_pack_end(header, _guiStatus, false, false, 0);
 
