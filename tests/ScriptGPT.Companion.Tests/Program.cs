@@ -118,6 +118,12 @@ var tests = new List<(string Name, Action Body)>
                 Directory.Delete(directory, recursive: true);
         }
     }),
+    ("updater version and asset selection", () =>
+    {
+        Assert(Updater.ParseVersion("v1.2.3") == new Version(1, 2, 3), "version parsed");
+        Assert(Updater.AssetNameFor("linux", "arm64") == "scriptgpt-companion-linux-arm64", "linux asset");
+        Assert(Updater.AssetNameFor("windows", "x64") == "scriptgpt-companion-windows-x86_64.exe", "windows asset");
+    }),
 };
 
 var failed = 0;

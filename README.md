@@ -31,6 +31,17 @@ Extract and run `scriptgpt-companion` (`scriptgpt-companion.exe` on Windows).
 ScriptGPT itself is installed separately from
 [the ScriptGPT repository](https://github.com/UsualGothubGeek92735/scriptgpt).
 
+## App window
+
+Running `scriptgpt-companion` with no arguments opens a GTK app with real on/off switches for
+every permission and app setting, dropdowns for the permission profile and typing sound
+(clicky, clacky, thocky, creamy, poppy - with a preview button), and buttons for SSH status
+and setup, plugins, chats, updating the companion and launching ScriptGPT. The companion runs
+independently alongside ScriptGPT and keeps itself up to date from the latest GitHub release
+(disable with the Auto-update switch or run `scriptgpt-companion --update` manually).
+
+The terminal menu is still available with `--cli`.
+
 ## Interactive manager
 
 Run without arguments:
@@ -60,6 +71,9 @@ voice, voice chat) are written to ScriptGPT's `config.json` immediately.
 ## Command line
 
 ```bash
+scriptgpt-companion --gui              # force the graphical app
+scriptgpt-companion --cli              # force the terminal menu
+scriptgpt-companion --update           # install the latest companion release
 scriptgpt-companion --show                   # print effective permissions
 scriptgpt-companion --path                   # where permissions.json lives
 scriptgpt-companion --profile safe           # apply a profile and save

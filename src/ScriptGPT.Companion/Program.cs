@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 namespace ScriptGPT.Companion;
 
-public static class Program
+public static partial class Program
 {
     private static readonly string[] MenuKeys =
     {
@@ -81,6 +81,15 @@ public static class Program
                         i++;
                     }
                     break;
+                case "--gui":
+                    options.ForceGui = true;
+                    break;
+                case "--cli":
+                    options.ForceCli = true;
+                    break;
+                case "--update":
+                    options.Update = true;
+                    break;
                 case "--help":
                 case "-h":
                     PrintHelp();
@@ -94,6 +103,24 @@ public static class Program
         {
             Console.WriteLine(PermissionsStore.PermissionsPath);
             return 0;
+        }
+
+        if (options.Update)
+        {
+            var result = Updater.CheckAndInstall(force: true, progress: Console.WriteLine);
+            Console.WriteLine(result.Message);
+            return result.Checked ? 0 : 1;
+        }
+
+        if (options.ForceGui || (args.Length == 0 && !options.ForceCli))
+        {
+            if (TryRunGui())
+                return 0;
+            if (options.ForceGui)
+            {
+                Console.Error.WriteLine("The graphical interface is not available on this system.");
+                return 1;
+            }
         }
 
         var permissions = PermissionsStore.Load();
@@ -866,7 +893,10 @@ public static class Program
 ScriptGPT Companion - manage ScriptGPT's permissions and capabilities.
 
 Usage:
-  scriptgpt-companion                     interactive permission manager
+  scriptgpt-companion                     interactive app (GUI when available)
+  scriptgpt-companion --gui               force the graphical app
+  scriptgpt-companion --cli               force the terminal menu
+  scriptgpt-companion --update            install the latest companion release
   scriptgpt-companion --show              print the effective permissions JSON
   scriptgpt-companion --path              print the permissions file path
   scriptgpt-companion --profile <name>     apply a profile and save (readonly, safe, standard, full)
@@ -891,5 +921,8 @@ Examples:
         public string? Profile { get; set; }
         public List<string> SetValues { get; } = new();
         public int? Audit { get; set; }
+        public bool ForceGui { get; set; }
+        public bool ForceCli { get; set; }
+        public bool Update { get; set; }
     }
 }
