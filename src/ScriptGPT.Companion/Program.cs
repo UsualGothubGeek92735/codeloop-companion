@@ -116,7 +116,7 @@ public static partial class Program
 
         if (options.Update)
         {
-            var result = Updater.CheckAndInstall(force: true, progress: Console.WriteLine);
+            var result = Updater.CheckAndInstall(progress: Console.WriteLine);
             Console.WriteLine(result.Message);
             return result.Checked ? 0 : 1;
         }
