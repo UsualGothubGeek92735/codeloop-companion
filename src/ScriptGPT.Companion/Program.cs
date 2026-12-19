@@ -15,7 +15,7 @@ public static class Program
         "21", "22", "23",
         "24", "25", "26", "27", "28", "29",
         "30", "31",
-        "32", "33", "34",
+        "32", "33", "34", "35",
         "0", "x",
     };
 
@@ -464,6 +464,34 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "35":
+                {
+                    var scriptgpt = FindOnPath("scriptgpt");
+                    if (scriptgpt is null)
+                    {
+                        Console.WriteLine("ScriptGPT was not found.");
+                        Pause();
+                        break;
+                    }
+                    var list = Exec.Capture(scriptgpt, new[] { "plugins" }, timeoutMs: 30_000);
+                    Console.WriteLine(list.Stdout.Trim());
+                    if (list.Stderr.Trim().Length > 0)
+                        Console.WriteLine(list.Stderr.Trim());
+                    Console.Write("plugin name to toggle (blank cancels): ");
+                    var name = Console.ReadLine()?.Trim();
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        var isEnabled = ReadConfigList("enabledPlugins")
+                            .Contains(name, StringComparer.OrdinalIgnoreCase);
+                        var toggle = Exec.Capture(
+                            scriptgpt,
+                            new[] { "plugins", isEnabled ? "disable" : "enable", name },
+                            timeoutMs: 30_000);
+                        Console.WriteLine((toggle.Stdout + toggle.Stderr).Trim());
+                    }
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -553,6 +581,9 @@ public static class Program
         ConsoleUi.Section("System");
         Row("33", "SSH status", "");
         Row("34", "SSH setup", "");
+
+        ConsoleUi.Section("Plugins");
+        Row("35", "Manage plugins", $"{ReadConfigList("enabledPlugins").Count} enabled");
 
         ConsoleUi.Section("Exit");
         Row("0", "Save & exit", "");
@@ -711,6 +742,32 @@ public static class Program
         File.WriteAllText(
             PermissionsStore.ConfigPath,
             root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static List<string> ReadConfigList(string property)
+    {
+        try
+        {
+            if (!File.Exists(PermissionsStore.ConfigPath))
+                return new List<string>();
+            using var document = JsonDocument.Parse(File.ReadAllText(PermissionsStore.ConfigPath));
+            foreach (var item in document.RootElement.EnumerateObject())
+            {
+                if (!item.Name.Equals(property, StringComparison.OrdinalIgnoreCase) ||
+                    item.Value.ValueKind != JsonValueKind.Array)
+                    continue;
+                return item.Value.EnumerateArray()
+                    .Where(value => value.ValueKind == JsonValueKind.String)
+                    .Select(value => value.GetString() ?? "")
+                    .Where(value => value.Length > 0)
+                    .ToList();
+            }
+        }
+        catch (JsonException)
+        {
+            // ignore a broken config
+        }
+        return new List<string>();
     }
 
     private static bool ReadConfigBool(string property, bool fallback)

@@ -133,6 +133,12 @@ they start.
 - **33 SSH status** - client, key, agent and server status.
 - **34 SSH setup** - runs the SSH key/config/agent/server setup.
 
+## Plugins
+
+Menu item **35 (Plugins → Manage plugins)** lists the plugins installed for ScriptGPT and
+lets you enable or disable one through the ScriptGPT CLI. Enabled plugin tools become
+available to the AI.
+
 ## Chats
 
 Menu item **30 (Chats → Manage chats)** lists the conversations saved by the ScriptGPT desktop
