@@ -14,7 +14,7 @@ public static class Program
         "17", "18", "19", "20",
         "21", "22", "23",
         "24", "25", "26", "27", "28", "29",
-        "30", "31",
+        "30", "31", "36",
         "32", "33", "34", "35",
         "0", "x",
     };
@@ -492,6 +492,14 @@ public static class Program
                     Pause();
                     break;
                 }
+                case "36":
+                {
+                    var enabled = ReadConfigBool("soundEffects", true);
+                    SetConfigBool("soundEffects", !enabled);
+                    Console.WriteLine($"Sound effects {(!enabled ? "enabled" : "disabled")}.");
+                    Pause();
+                    break;
+                }
                 default:
                     Console.WriteLine("Unknown choice.");
                     Pause();
@@ -574,6 +582,8 @@ public static class Program
         ConsoleUi.Section("Appearance");
         var liquidGlass = ReadConfigBool("liquidGlass", true);
         Row("31", "Liquid glass", ConsoleUi.OnOff(liquidGlass), ConsoleUi.OnOffColor(liquidGlass));
+        var soundEffects = ReadConfigBool("soundEffects", true);
+        Row("36", "Sound effects", ConsoleUi.OnOff(soundEffects), ConsoleUi.OnOffColor(soundEffects));
 
         ConsoleUi.Section("Personalization");
         Row("32", "Your name", ReadConfigValue("userName") ?? "there");
